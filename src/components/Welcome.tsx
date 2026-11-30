@@ -105,7 +105,7 @@ const STEPS: Step[] = [
     id: 'prices',
     icon: <Search size={30} />,
     title: 'Check the real price',
-    lead: 'Live Pokémon card prices and hype alerts.',
+    lead: 'Live card prices and hype alerts.',
     body: (
       <>
         <Mock>
@@ -119,15 +119,15 @@ const STEPS: Step[] = [
         </Mock>
         <ul className="space-y-2.5">
           <Bullet>
-            Search cards with keywords like <strong className="text-slate-100">“charizard 151 holo”</strong> or{' '}
-            <strong className="text-slate-100">“water energy”</strong>. Price, set and art fill in for you.
+            Search for a card with keywords: a name plus its <strong className="text-slate-100">set, rarity or type</strong>,
+            in any order. The price, set and art fill in for you.
           </Bullet>
           <Bullet>A warning appears when a card is far above its 30-day average, which is a classic hype spike.</Bullet>
           <Bullet>While a card cools down, you’ll see whether its price dropped, proof that waiting pays off.</Bullet>
         </ul>
         <p className="mt-3 text-xs text-slate-400">
-          Card prices are Pokémon only for now, and sealed products are priced by you. Any item can be typed in manually,
-          for any game.
+          Live price lookup doesn’t cover every game, and sealed products are priced by you. Any item can be typed in
+          manually, for any game.
         </p>
       </>
     ),
