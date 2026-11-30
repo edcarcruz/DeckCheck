@@ -3,6 +3,7 @@ import { Lock, Timer } from 'lucide-react';
 import type { CardDetail, VariantPrice } from '../utils/tcgdex';
 import { pickVariant } from '../utils/tcgdex';
 import { CardSearch, type PickedCard } from './CardSearch';
+import { SetSearch } from './SetSearch';
 import type { Category, TriggerTag } from '../types/deckcheck';
 import type { NewVaultInput } from '../hooks/useDeckCheckStore';
 import {
@@ -75,6 +76,15 @@ export function AddVaultSheet({
     setPrice(String(variant.price));
   };
 
+  const changeCategory = (c: Category) => {
+    if (c !== category && (picked || category === 'sealed')) {
+      setPicked(null);
+      setName('');
+      setPrice('');
+    }
+    setCategory(c);
+  };
+
   const changeGame = (g: string) => {
     setGame(g);
     if (!isPokemon(g)) setPicked(null);
@@ -129,7 +139,11 @@ export function AddVaultSheet({
             </button>
           ))}
         </div>
-        {pokemon && (
+        <Field label="Category" group>
+          <CategoryPicker value={category} onChange={changeCategory} />
+        </Field>
+        {pokemon && category === 'sealed' && <SetSearch onName={setName} onClear={() => setName('')} />}
+        {pokemon && category !== 'sealed' && (
           <CardSearch
             picked={picked}
             onPick={pickCard}
@@ -148,9 +162,6 @@ export function AddVaultSheet({
         </Field>
         <Field label="Your price" hint={picked?.variant ? 'Filled from the market price — change it if your deal differs.' : undefined}>
           <MoneyInput value={price} onChange={setPrice} />
-        </Field>
-        <Field label="Category" group>
-          <CategoryPicker value={category} onChange={setCategory} />
         </Field>
         <Field label="What’s driving this? (required)" group>
           <TriggerPicker value={trigger} onChange={setTrigger} />

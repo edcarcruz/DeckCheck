@@ -36,6 +36,13 @@ export interface CardDetail {
   variants: VariantPrice[];
 }
 
+export interface SetHit {
+  id: string;
+  name: string;
+  logoUrl?: string;
+  cardCount?: number;
+}
+
 export class TcgdexError extends Error {
   constructor(
     message: string,
@@ -139,6 +146,18 @@ export function parseHits(raw: unknown): CardHit[] {
     }));
 }
 
+export function parseSets(raw: unknown): SetHit[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((s): s is Record<string, unknown> => isObj(s) && typeof s.id === 'string' && typeof s.name === 'string')
+    .map((s) => ({
+      id: s.id as string,
+      name: s.name as string,
+      logoUrl: typeof s.logo === 'string' && s.logo.startsWith('https://') ? `${s.logo}.webp` : undefined,
+      cardCount: isObj(s.cardCount) && isNum(s.cardCount.total) ? s.cardCount.total : undefined,
+    }));
+}
+
 /** Picks the stored finish, or the first priced one if that finish is gone. */
 export const pickVariant = (variants: VariantPrice[], key?: string): VariantPrice | undefined =>
   variants.find((v) => v.key === key) ?? variants[0];
@@ -168,6 +187,12 @@ async function getJson(path: string, outer?: AbortSignal): Promise<unknown> {
 export async function searchCards(query: string, signal?: AbortSignal): Promise<CardHit[]> {
   const q = encodeURIComponent(query.trim());
   return parseHits(await getJson(`/cards?name=${q}&pagination:page=1&pagination:itemsPerPage=20`, signal));
+}
+
+/** Finds sets by name. TCGdex has no sealed-product catalog or prices, so this only helps name the product. */
+export async function searchSets(query: string, signal?: AbortSignal): Promise<SetHit[]> {
+  const q = encodeURIComponent(query.trim());
+  return parseSets(await getJson(`/sets?name=${q}&pagination:page=1&pagination:itemsPerPage=15`, signal));
 }
 
 const detailCache = new Map<string, CardDetail>();

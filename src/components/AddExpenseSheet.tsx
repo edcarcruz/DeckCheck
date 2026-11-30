@@ -5,6 +5,10 @@ import type { DeckCheckStore } from '../hooks/useDeckCheckStore';
 import { TRIGGER_META } from '../utils/constants';
 import { money, parseMoney, todayISO } from '../utils/format';
 import type { VaultPrefill } from './AddVaultSheet';
+import { CardSearch, type PickedCard } from './CardSearch';
+import { SetSearch } from './SetSearch';
+import type { CardDetail } from '../utils/tcgdex';
+import { pickVariant } from '../utils/tcgdex';
 import { CounterCheck } from './CounterCheck';
 import { CategoryPicker, Field, MoneyInput, PrimaryButton, Sheet, Toggle, TriggerPicker, inputClass } from './ui';
 
@@ -32,6 +36,7 @@ export function AddExpenseSheet({
   const [date, setDate] = useState(todayISO());
   const [useCredit, setUseCredit] = useState(false);
   const [step, setStep] = useState<'form' | 'check'>('form');
+  const [picked, setPicked] = useState<PickedCard | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -42,7 +47,27 @@ export function AddExpenseSheet({
     setDate(todayISO());
     setUseCredit(false);
     setStep('form');
+    setPicked(null);
   }, [open, defaultCategory]);
+
+  const changeCategory = (c: Category) => {
+    if (c !== category) {
+      // The name/price belong to the previous category's search result — start fresh.
+      setPicked(null);
+      if (picked || category === 'sealed') {
+        setName('');
+        setPrice('');
+      }
+    }
+    setCategory(c);
+  };
+
+  const pickCard = (card: CardDetail) => {
+    const variant = pickVariant(card.variants) ?? null;
+    setPicked({ card, variant });
+    setName((card.setName ? `${card.name} (${card.setName})` : card.name).slice(0, 80));
+    if (variant) setPrice(String(variant.price));
+  };
 
   const priceNum = parseMoney(price);
   const valid = name.trim().length > 0 && priceNum > 0 && trigger !== null && !!date;
@@ -82,6 +107,21 @@ export function AddExpenseSheet({
   return (
     <Sheet open={open} onClose={onClose} title="Log a Purchase">
       <form onSubmit={submit}>
+        <Field label="Category" group>
+          <CategoryPicker value={category} onChange={changeCategory} />
+        </Field>
+        {category === 'singles' && (
+          <CardSearch
+            picked={picked}
+            onPick={pickCard}
+            onVariant={(v) => {
+              setPicked((p) => (p ? { ...p, variant: v } : p));
+              setPrice(String(v.price));
+            }}
+            onClear={() => setPicked(null)}
+          />
+        )}
+        {category === 'sealed' && <SetSearch onName={setName} onClear={() => setName('')} />}
         <Field label="Item or event">
           <input
             className={inputClass}
@@ -89,7 +129,6 @@ export function AddExpenseSheet({
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
-            autoFocus
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
@@ -106,9 +145,6 @@ export function AddExpenseSheet({
             />
           </Field>
         </div>
-        <Field label="Category" group>
-          <CategoryPicker value={category} onChange={setCategory} />
-        </Field>
         <Field label="Trigger" group>
           <TriggerPicker value={trigger} onChange={setTrigger} />
         </Field>
