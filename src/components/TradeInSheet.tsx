@@ -79,13 +79,13 @@ export function TradeInSheet({
 
       {state.tradeIns.length > 0 && (
         <div className="mt-6">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Recent activity</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Recent activity</p>
           <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800">
             {state.tradeIns.slice(0, 8).map((t) => (
               <li key={t.id} className="flex items-center justify-between px-3 py-2.5 text-sm">
                 <span className="min-w-0">
                   <span className="block truncate text-slate-300">{t.note}</span>
-                  <span className="text-xs text-slate-500">{relativeTime(t.createdAt)}</span>
+                  <span className="text-xs text-slate-400">{relativeTime(t.createdAt)}</span>
                 </span>
                 <span className={`tabular font-medium ${t.amount > 0 ? 'text-sky-300' : 'text-slate-400'}`}>
                   {t.amount > 0 ? '+' : '−'}

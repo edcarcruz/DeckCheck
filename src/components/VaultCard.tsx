@@ -42,7 +42,7 @@ export function VaultCard({
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-slate-100">{item.name}</p>
-            <p className="truncate text-xs text-slate-500">
+            <p className="truncate text-xs text-slate-400">
               {CATEGORY_META[item.category].short}
               {item.game ? ` · ${item.game}` : ''} · added {relativeTime(item.createdAt, now)}
             </p>
@@ -79,7 +79,7 @@ export function VaultCard({
             </div>
             <button
               disabled
-              className="mt-3 flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950 text-sm font-semibold text-slate-600"
+              className="mt-3 flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950 text-sm font-semibold text-slate-500"
             >
               <Lock size={15} /> Buy & Log unlocks when the timer ends
             </button>
@@ -111,16 +111,16 @@ export function VaultCard({
         {locked ? (
           <button
             onClick={onFastForward}
-            className="flex min-h-9 items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-600 hover:text-slate-400"
+            className="flex min-h-9 items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500 hover:text-slate-400"
           >
             <FastForward size={12} /> Dev / Demo: Fast-Forward +48h
           </button>
         ) : (
-          <span className="text-[11px] text-slate-600">Unlocked {relativeTime(item.unlockAt, now)}</span>
+          <span className="text-xs text-slate-500">Unlocked {relativeTime(item.unlockAt, now)}</span>
         )}
         <button
           onClick={onDelete}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-800 hover:text-rose-400"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-rose-400"
           aria-label={`Remove ${item.name} from vault`}
         >
           <Trash2 size={15} />

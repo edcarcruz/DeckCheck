@@ -73,7 +73,7 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
                 aria-checked={(state.budget.limitMode ?? 'amount') === m}
                 onClick={() => setLimitMode(m)}
                 className={`min-h-10 flex-1 rounded-lg font-medium transition ${
-                  (state.budget.limitMode ?? 'amount') === m ? 'bg-slate-800 text-emerald-300' : 'text-slate-500'
+                  (state.budget.limitMode ?? 'amount') === m ? 'bg-slate-800 text-emerald-300' : 'text-slate-400'
                 }`}
               >
                 {label}
@@ -125,7 +125,7 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-slate-100">{CATEGORY_META[c].label}</p>
-                  <p className="text-xs text-slate-500">{CATEGORY_META[c].hint}</p>
+                  <p className="text-xs text-slate-400">{CATEGORY_META[c].hint}</p>
                 </div>
                 <button
                   onClick={() => openLog(c)}
@@ -145,7 +145,7 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
                 <span className={`tabular ${HEALTH_TEXT[tier]}`}>
                   {money(spent)} spent · {left >= 0 ? `${money(left)} left` : `${money(-left)} over`}
                 </span>
-                <span className="flex items-center text-xs text-slate-500">
+                <span className="flex items-center text-xs text-slate-400">
                   limit
                   {percentMode ? (
                     <>
@@ -180,7 +180,7 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
               <button
                 key={s}
                 onClick={() => setScope(s)}
-                className={`rounded-md px-2.5 py-1 ${scope === s ? 'bg-slate-800 text-slate-100' : 'text-slate-500'}`}
+                className={`rounded-md px-2.5 py-1 ${scope === s ? 'bg-slate-800 text-slate-100' : 'text-slate-400'}`}
               >
                 {s === 'month' ? 'This month' : 'All'}
               </button>
@@ -213,7 +213,7 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
                   {e.fromVault && <Sparkles size={13} className="shrink-0 text-emerald-400" aria-label="From vault" />}
                   <span className="truncate">{e.name}</span>
                 </p>
-                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
                   <span>{shortDate(e.date)}</span>
                   <span>· {CATEGORY_META[e.category].short}</span>
                   <TriggerChip trigger={e.trigger} />
@@ -222,7 +222,7 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
               <div className="text-right">
                 <p className="tabular text-sm font-semibold text-slate-100">{money(e.price, true)}</p>
                 {e.creditUsed ? (
-                  <p className="tabular text-[11px] text-sky-300">
+                  <p className="tabular text-xs text-sky-300">
                     {money(e.creditUsed, true)} credit · {money(cashPortion(e), true)} cash
                   </p>
                 ) : null}
@@ -233,7 +233,7 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
                     deleteExpense(e.id);
                   }
                 }}
-                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-800 hover:text-rose-400"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-rose-400"
                 aria-label={`Delete ${e.name}`}
               >
                 <Trash2 size={15} />

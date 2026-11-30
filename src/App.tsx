@@ -61,16 +61,18 @@ export default function App() {
   const unlocked = store.state.vault.filter((v) => v.status === 'unlocked').length;
 
   return (
-    <div className="min-h-dvh bg-slate-950">
+    <div className="min-h-dvh">
       <div className="mx-auto max-w-md px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))]">
         <header className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
-              <ShieldCheck size={20} />
+            <span className="foil-frame rounded-xl p-[1.5px]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-slate-950 text-emerald-300">
+                <ShieldCheck size={20} />
+              </span>
             </span>
             <div className="leading-tight">
-              <p className="text-lg font-bold tracking-tight">DeckCheck</p>
-              <p className="text-[11px] text-slate-500">Play more. Regret less.</p>
+              <p className="foil-text text-lg font-extrabold tracking-tight">DeckCheck</p>
+              <p className="text-xs text-slate-400">Play more. Regret less.</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -83,7 +85,7 @@ export default function App() {
               <button
                 onClick={() => (sync.status === 'error' ? setTab('settings') : void sync.syncNow())}
                 className={`flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 ${
-                  sync.status === 'error' ? 'text-rose-400' : sync.status === 'offline' ? 'text-slate-500' : 'text-emerald-400'
+                  sync.status === 'error' ? 'text-rose-400' : sync.status === 'offline' ? 'text-slate-400' : 'text-emerald-400'
                 }`}
                 aria-label={sync.status === 'error' ? 'Sync problem — open settings' : 'Sync now'}
                 title={sync.error ?? 'Synced across your devices'}

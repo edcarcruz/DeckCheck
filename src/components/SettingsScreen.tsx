@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Download, Eraser, FlaskConical, HardDrive, RotateCcw, Smartphone, Upload } from 'lucide-react';
+import { Check, Download, Eraser, FlaskConical, HardDrive, RotateCcw, Smartphone, Upload } from 'lucide-react';
 import type { DeckCheckStore } from '../hooks/useDeckCheckStore';
 import type { SyncController } from '../hooks/useSync';
 import { SyncPanel } from './SyncPanel';
+import { THEMES, loadTheme, saveTheme, type ThemeId } from '../utils/theme';
 import { STORAGE_KEY } from '../utils/constants';
 import { todayISO } from '../utils/format';
 import { buildBackup, parseState } from '../utils/storage';
@@ -43,7 +44,7 @@ function Row({
       </span>
       <span>
         <span className={`block text-sm font-medium ${danger ? 'text-rose-300' : 'text-slate-200'}`}>{title}</span>
-        <span className="block text-xs text-slate-500">{sub}</span>
+        <span className="block text-xs text-slate-400">{sub}</span>
       </span>
     </button>
   );
@@ -63,6 +64,7 @@ export function SettingsScreen({
   const { state, clearSampleData, loadSampleData, resetAll, replaceState } = store;
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [theme, setTheme] = useState<ThemeId>(loadTheme);
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
 
@@ -141,6 +143,42 @@ export function SettingsScreen({
         </p>
       )}
 
+      <SectionTitle>Appearance</SectionTitle>
+      <Card className="p-3">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Color theme">
+          {THEMES.map((t) => {
+            const active = theme === t.id;
+            return (
+              <button
+                key={t.id}
+                role="radio"
+                aria-checked={active}
+                onClick={() => {
+                  setTheme(t.id);
+                  saveTheme(t.id);
+                }}
+                className={`rounded-xl border p-2.5 text-left transition ${
+                  active ? 'border-emerald-400 bg-slate-800' : 'border-slate-700 bg-slate-950 hover:border-slate-600'
+                }`}
+              >
+                <span
+                  className="mb-2 flex h-12 items-end justify-between rounded-lg p-1.5"
+                  style={{ background: t.bg, border: '1px solid rgba(255,255,255,0.08)' }}
+                >
+                  <span className="h-6 w-9 rounded" style={{ background: t.card }} />
+                  <span className="h-2 w-10 rounded-full" style={{ background: t.foil }} />
+                </span>
+                <span className="flex items-center justify-between text-sm font-medium text-slate-100">
+                  {t.name}
+                  {active && <Check size={14} className="text-emerald-400" />}
+                </span>
+                <span className="mt-0.5 block text-xs leading-snug text-slate-400">{t.blurb}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
       <SectionTitle>Device sync</SectionTitle>
       <SyncPanel sync={sync} pendingCode={pendingCode} onPendingHandled={onPendingHandled} />
 
@@ -214,7 +252,7 @@ export function SettingsScreen({
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-slate-300">
             <HardDrive size={18} />
           </span>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-slate-400">
             Data is saved on this device in <code className="text-slate-400">localStorage</code> under{' '}
             <code className="text-slate-400">{STORAGE_KEY}</code>.{' '}
             {sync.enabled
@@ -246,7 +284,7 @@ export function SettingsScreen({
         />
       </Card>
 
-      <p className="mt-8 text-center text-xs text-slate-600">DeckCheck v1.0 · Play more, regret less.</p>
+      <p className="mt-8 text-center text-xs text-slate-500">DeckCheck v1.0 · Play more, regret less.</p>
     </div>
   );
 }

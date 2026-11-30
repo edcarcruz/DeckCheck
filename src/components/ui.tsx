@@ -24,7 +24,7 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 export function TriggerChip({ trigger }: { trigger: TriggerTag }) {
   const m = TRIGGER_META[trigger];
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium ${m.chip}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${m.chip}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${m.dot}`} />
       {m.label}
     </span>
@@ -97,7 +97,7 @@ export function Field({
           {label}
         </span>
         {children}
-        {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+        {hint && <span className="mt-1 block text-xs text-slate-400">{hint}</span>}
       </div>
     );
   }
@@ -105,13 +105,13 @@ export function Field({
     <label className="mb-4 block">
       <span className="mb-1.5 block text-sm font-medium text-slate-300">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-slate-400">{hint}</span>}
     </label>
   );
 }
 
 export const inputClass =
-  'w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-base text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30';
+  'w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-base text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30';
 
 export function MoneyInput({
   value,
@@ -126,7 +126,7 @@ export function MoneyInput({
 }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500">$</span>
+      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">$</span>
       <input
         inputMode="decimal"
         autoFocus={autoFocus}
@@ -185,7 +185,7 @@ export function TriggerPicker({
               <span className={`h-2 w-2 rounded-full ${m.dot}`} />
               {m.label}
             </span>
-            <span className="mt-0.5 block text-[11px] leading-tight opacity-80">{m.blurb}</span>
+            <span className="mt-0.5 block text-xs leading-tight opacity-80">{m.blurb}</span>
           </button>
         );
       })}
@@ -217,7 +217,7 @@ export function Toggle({
     >
       <span>
         <span className="block text-sm font-medium text-slate-200">{label}</span>
-        {sub && <span className="block text-xs text-slate-500">{sub}</span>}
+        {sub && <span className="block text-xs text-slate-400">{sub}</span>}
       </span>
       <span
         className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? 'bg-emerald-500' : 'bg-slate-700'}`}
@@ -256,7 +256,7 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500 disabled:active:scale-100 ${tones[tone]} ${className}`}
+      className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-400 disabled:active:scale-100 ${tones[tone]} ${className}`}
     >
       {children}
     </button>
@@ -303,13 +303,13 @@ export function InlineMoneyEdit({
         className={`group inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 hover:bg-slate-800 ${className}`}
       >
         <span className="tabular">{unit === '%' ? `${value}%` : money(value)}</span>
-        <Pencil size={13} className="text-slate-500 group-hover:text-slate-300" />
+        <Pencil size={13} className="text-slate-400 group-hover:text-slate-300" />
       </button>
     );
   }
   return (
     <span className="inline-flex items-center gap-1">
-      {unit === '$' && <span className="text-slate-500">$</span>}
+      {unit === '$' && <span className="text-slate-400">$</span>}
       <input
         ref={ref}
         inputMode="decimal"
@@ -323,7 +323,7 @@ export function InlineMoneyEdit({
         onBlur={commit}
         className="tabular w-20 rounded-lg border border-emerald-500 bg-slate-950 px-2 py-1 text-right text-sm focus:outline-none"
       />
-      {unit === '%' && <span className="text-slate-500">%</span>}
+      {unit === '%' && <span className="text-slate-400">%</span>}
       <button
         type="button"
         onMouseDown={(e) => e.preventDefault()}
@@ -340,9 +340,9 @@ export function InlineMoneyEdit({
 export function EmptyState({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
   return (
     <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-800 px-6 py-10 text-center">
-      <div className="mb-3 text-slate-600">{icon}</div>
+      <div className="mb-3 text-slate-500">{icon}</div>
       <p className="font-medium text-slate-300">{title}</p>
-      <p className="mt-1 text-sm text-slate-500">{body}</p>
+      <p className="mt-1 text-sm text-slate-400">{body}</p>
     </div>
   );
 }

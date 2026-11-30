@@ -35,7 +35,7 @@ export function CounterCheck({
             />
           ))}
         </div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
           Question {step + 1} of {COUNTER_CHECK_QUESTIONS.length}
         </p>
         <p key={step} className="animate-pop mt-2 text-xl font-semibold leading-snug text-slate-100">
@@ -54,7 +54,7 @@ export function CounterCheck({
           <button
             type="button"
             onClick={() => setAnswers(answers.slice(0, -1))}
-            className="mt-4 w-full py-2 text-sm text-slate-500 hover:text-slate-300"
+            className="mt-4 w-full py-2 text-sm text-slate-400 hover:text-slate-300"
           >
             Back
           </button>
@@ -123,7 +123,7 @@ export function CounterCheck({
         <button
           type="button"
           onClick={() => setAnswers([])}
-          className="flex w-full items-center justify-center gap-1.5 py-2 text-sm text-slate-500 hover:text-slate-300"
+          className="flex w-full items-center justify-center gap-1.5 py-2 text-sm text-slate-400 hover:text-slate-300"
         >
           <RotateCcw size={14} /> Retake check
         </button>

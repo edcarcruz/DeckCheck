@@ -15,7 +15,8 @@ export function Dashboard({ store }: { store: DeckCheckStore }) {
 
   return (
     <>
-      <Card className="overflow-hidden">
+      <div className="foil-frame rounded-[18px] p-[1.5px] shadow-lg shadow-black/40">
+      <Card className="overflow-hidden !rounded-[16.5px] !border-0">
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -33,14 +34,14 @@ export function Dashboard({ store }: { store: DeckCheckStore }) {
               </p>
             </div>
             <div
-              className="flex shrink-0 flex-col items-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-center"
+              className="foil-sheen flex shrink-0 flex-col items-center rounded-2xl border border-emerald-400/50 bg-emerald-500/15 px-3 py-2 text-center"
               title="Total value of vault items you chose to pass on"
             >
               <ShieldCheck size={18} className="text-emerald-400" />
               <span className="tabular mt-0.5 text-lg font-bold leading-tight text-emerald-300">
                 {money(summary.fomoResisted)}
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-400/80">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-400/80">
                 FOMO Resisted
               </span>
             </div>
@@ -66,7 +67,7 @@ export function Dashboard({ store }: { store: DeckCheckStore }) {
                 {tier === 'warn' && ' · slow down'}
                 {tier === 'danger' && ' · vault everything'}
               </span>
-              <span className="text-slate-500">
+              <span className="text-slate-400">
                 {summary.resistedCount} pass{summary.resistedCount === 1 ? '' : 'es'} logged
               </span>
             </div>
@@ -82,7 +83,7 @@ export function Dashboard({ store }: { store: DeckCheckStore }) {
           </span>
           <span className="flex-1">
             <span className="block text-sm font-medium text-slate-200">Trade-In / Sell Credit</span>
-            <span className="flex items-center gap-1 text-xs text-slate-500">
+            <span className="flex items-center gap-1 text-xs text-slate-400">
               <ArrowRightLeft size={12} /> Fund new wants with cards you move on
             </span>
           </span>
@@ -92,6 +93,7 @@ export function Dashboard({ store }: { store: DeckCheckStore }) {
           </span>
         </button>
       </Card>
+      </div>
       <TradeInSheet open={tradeOpen} onClose={() => setTradeOpen(false)} store={store} />
     </>
   );

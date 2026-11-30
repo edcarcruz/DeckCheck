@@ -131,7 +131,7 @@ export function LimitsSheet({ open, onClose, store }: { open: boolean; onClose: 
           <div key={c} className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm font-medium text-slate-200">{CATEGORY_META[c].label}</span>
-              <span className="tabular text-xs text-slate-500">
+              <span className="tabular text-xs text-slate-400">
                 {mode === 'percent'
                   ? `= ${money(effective[c])}`
                   : monthlyNum > 0
@@ -159,7 +159,7 @@ export function LimitsSheet({ open, onClose, store }: { open: boolean; onClose: 
                     className={`${inputClass} tabular py-2 pr-7 text-right`}
                     aria-label={`${CATEGORY_META[c].short} percent value`}
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">%</span>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">%</span>
                 </div>
               </div>
             ) : (

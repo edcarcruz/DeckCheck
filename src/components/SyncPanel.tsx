@@ -96,7 +96,7 @@ export function SyncPanel({ sync, pendingCode, onPendingHandled }: {
           {sync.enabled ? (
             <SyncStatusLine sync={sync} />
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-400">
               Keep the vault, budget and expenses the same on every device. No account needed — just a private code.
             </p>
           )}
@@ -126,11 +126,11 @@ export function SyncPanel({ sync, pendingCode, onPendingHandled }: {
 
       {sync.enabled && sync.code ? (
         <div className="border-t border-slate-800 p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Add another device</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Add another device</p>
           {showQr && (
             <div className="mb-3 flex flex-col items-center gap-2">
               <QrCode value={joinLink(sync.code)} label="QR code to join sync" />
-              <p className="text-center text-xs text-slate-500">Scan with the other device’s camera</p>
+              <p className="text-center text-xs text-slate-400">Scan with the other device’s camera</p>
             </div>
           )}
           <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5">
@@ -158,12 +158,12 @@ export function SyncPanel({ sync, pendingCode, onPendingHandled }: {
               <QrIcon size={14} /> {showQr ? 'Hide QR' : 'Show QR'}
             </button>
           </div>
-          <p className="mt-3 flex items-start gap-1.5 text-xs text-slate-500">
+          <p className="mt-3 flex items-start gap-1.5 text-xs text-slate-400">
             <Smartphone size={13} className="mt-0.5 shrink-0" />
             Installed DeckCheck to your home screen? Open it there and choose “Join with a code” — the home-screen app
             keeps its own data separate from the browser.
           </p>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-slate-400">
             Treat this code like a password: anyone who has it can see and change your DeckCheck data.
           </p>
           <button
@@ -193,7 +193,7 @@ export function SyncPanel({ sync, pendingCode, onPendingHandled }: {
               autoFocus
             />
           </label>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-slate-400">
             Anything you’ve logged on this device is kept and merged in. Demo items are left out.
           </p>
           <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
@@ -225,7 +225,7 @@ export function SyncPanel({ sync, pendingCode, onPendingHandled }: {
           <PrimaryButton tone="slate" onClick={() => setMode('join')}>
             Join with a code
           </PrimaryButton>
-          <p className="col-span-2 text-xs text-slate-500">
+          <p className="col-span-2 text-xs text-slate-400">
             Turn on sync on the device that has your real data first, then join from the other one.
           </p>
         </div>

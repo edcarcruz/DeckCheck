@@ -87,7 +87,7 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
             <button
               key={s}
               onClick={() => setScope(s)}
-              className={`min-h-8 rounded-md px-3 ${scope === s ? 'bg-slate-800 text-slate-100' : 'text-slate-500'}`}
+              className={`min-h-8 rounded-md px-3 ${scope === s ? 'bg-slate-800 text-slate-100' : 'text-slate-400'}`}
             >
               {s === 'month' ? monthLabel().split(' ')[0] : 'All time'}
             </button>
@@ -101,7 +101,7 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
             <Donut planned={planned} impulse={impulse} />
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="tabular text-2xl font-bold">{impulsePct}%</span>
-              <span className="text-[10px] uppercase tracking-wide text-slate-500">impulse</span>
+              <span className="text-[11px] uppercase tracking-wide text-slate-400">impulse</span>
             </div>
           </div>
           <div className="flex-1 space-y-3">
@@ -128,7 +128,7 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
       <SectionTitle>Spending by trigger</SectionTitle>
       <Card className="p-4">
         {total === 0 ? (
-          <p className="py-4 text-center text-sm text-slate-500">No purchases in this period yet.</p>
+          <p className="py-4 text-center text-sm text-slate-400">No purchases in this period yet.</p>
         ) : (
           <ul className="space-y-4">
             {TRIGGERS.map((t) => {
@@ -140,7 +140,7 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
                     <span className="flex items-center gap-1.5 text-slate-300">
                       <span className={`h-2 w-2 rounded-full ${m.dot}`} />
                       {m.label}
-                      {m.emotional && <span className="text-[10px] uppercase tracking-wide text-slate-600">impulse</span>}
+                      {m.emotional && <span className="text-[11px] uppercase tracking-wide text-slate-500">impulse</span>}
                     </span>
                     <span className="tabular text-slate-400">
                       <span className="font-semibold text-slate-100">{money(d.amount)}</span> · {d.count}
@@ -164,17 +164,17 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
         <Card className="p-3 text-center">
           <ShieldCheck size={18} className="mx-auto text-emerald-400" />
           <p className="tabular mt-1 text-lg font-bold text-emerald-300">{money(summary.fomoResisted)}</p>
-          <p className="text-[11px] text-slate-500">saved</p>
+          <p className="text-xs text-slate-400">saved</p>
         </Card>
         <Card className="p-3 text-center">
           <Hand size={18} className="mx-auto text-sky-400" />
           <p className="tabular mt-1 text-lg font-bold">{resistRate}%</p>
-          <p className="text-[11px] text-slate-500">pass rate</p>
+          <p className="text-xs text-slate-400">pass rate</p>
         </Card>
         <Card className="p-3 text-center">
           <ShoppingBag size={18} className="mx-auto text-slate-400" />
           <p className="tabular mt-1 text-lg font-bold">{resolved.length - resisted.length}</p>
-          <p className="text-[11px] text-slate-500">mindful buys</p>
+          <p className="text-xs text-slate-400">mindful buys</p>
         </Card>
       </div>
 
@@ -188,7 +188,7 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
         </div>
       ) : (
         <Card className="mt-3 p-4">
-          <p className="mb-3 text-xs text-slate-500">Passed vs. bought after cooldown, per trigger</p>
+          <p className="mb-3 text-xs text-slate-400">Passed vs. bought after cooldown, per trigger</p>
           <ul className="space-y-3">
             {vaultByTrigger
               .filter((v) => v.total > 0)

@@ -132,7 +132,7 @@ export function AddVaultSheet({
               72 hours
             </button>
           </div>
-          <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-500">
+          <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-400">
             <Timer size={12} />
             {highCost
               ? `High-cost item (over ${money(HIGH_COST_THRESHOLD)}) — a longer cooldown is recommended.`

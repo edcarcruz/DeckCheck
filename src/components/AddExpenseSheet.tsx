@@ -130,7 +130,7 @@ export function AddExpenseSheet({
           {emotional && !skipCheck ? 'Run Counter Check' : 'Log purchase'}
         </PrimaryButton>
         {emotional && !skipCheck && (
-          <p className="mt-2 text-center text-xs text-slate-500">Impulse-tagged buys get a 3-question pause first.</p>
+          <p className="mt-2 text-center text-xs text-slate-400">Impulse-tagged buys get a 3-question pause first.</p>
         )}
       </form>
     </Sheet>

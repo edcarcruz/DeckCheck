@@ -156,7 +156,7 @@ export function VaultScreen({ store }: { store: DeckCheckStore }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-slate-200">{v.name}</span>
-                  <span className="flex items-center gap-2 text-xs text-slate-500">
+                  <span className="flex items-center gap-2 text-xs text-slate-400">
                     <TriggerChip trigger={v.trigger} />
                     {v.status === 'resisted' ? 'Resisted' : 'Bought mindfully'}
                     {v.resolvedAt ? ` · ${relativeTime(v.resolvedAt, now)}` : ''}
@@ -174,7 +174,7 @@ export function VaultScreen({ store }: { store: DeckCheckStore }) {
           {history.length > 5 && (
             <button
               onClick={() => setShowAllHistory((s) => !s)}
-              className="mt-2 w-full py-2 text-sm text-slate-500 hover:text-slate-300"
+              className="mt-2 w-full py-2 text-sm text-slate-400 hover:text-slate-300"
             >
               {showAllHistory ? 'Show less' : `Show all ${history.length}`}
             </button>
@@ -182,7 +182,7 @@ export function VaultScreen({ store }: { store: DeckCheckStore }) {
         </>
       )}
 
-      <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-600">
+      <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
         <Lock size={12} /> 48h default · 72h option for items over $50
       </p>
 
