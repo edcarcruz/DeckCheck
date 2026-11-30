@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Cloud, CloudOff, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
+import { Cloud, CloudOff, Moon, RefreshCw, ShieldCheck, Sun, WifiOff } from 'lucide-react';
 import type { TabId } from './types/deckcheck';
 import { useDeckCheckStore } from './hooks/useDeckCheckStore';
 import { useSync } from './hooks/useSync';
 import { isValidCode, normalizeCode } from './utils/sync';
 import { isFirstVisit, markWelcomeSeen } from './utils/onboarding';
 import { Welcome } from './components/Welcome';
+import { useTheme } from './utils/theme';
 import { BottomNav } from './components/BottomNav';
 import { BudgetScreen } from './components/BudgetScreen';
 import { InsightsScreen } from './components/InsightsScreen';
@@ -28,6 +29,7 @@ const takeHashCode = (): string | null => {
 export default function App() {
   const store = useDeckCheckStore();
   const sync = useSync(store);
+  const { resolved, toggle: toggleTheme } = useTheme();
   const [pendingCode, setPendingCode] = useState<string | null>(() => takeHashCode());
   // New devices get the welcome tour once. Someone opening a sync-join link is mid-task, so skip it for them.
   const [tour, setTour] = useState(() => {
@@ -80,23 +82,34 @@ export default function App() {
     <div className="min-h-dvh">
       <div className="mx-auto max-w-md px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))]">
         <header className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="foil-frame rounded-xl p-[1.5px]">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="foil-frame shrink-0 rounded-xl p-[1.5px]">
               <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-slate-950 text-emerald-300">
                 <ShieldCheck size={20} />
               </span>
             </span>
             <div className="leading-tight">
               <p className="foil-text text-lg font-extrabold tracking-tight">DeckCheck</p>
-              <p className="text-xs text-slate-400">Play more. Regret less.</p>
+              <p className="hidden text-xs text-slate-400 min-[360px]:block">Play more. Regret less.</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {!online && (
-              <span className="flex items-center gap-1 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-slate-400">
-                <WifiOff size={12} /> Offline
+              <span
+                className="flex items-center gap-1 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-slate-400"
+                aria-label="Offline"
+              >
+                <WifiOff size={12} /> <span className="hidden min-[360px]:inline">Offline</span>
               </span>
             )}
+            <button
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 text-slate-300 transition hover:text-slate-100 active:scale-95"
+              aria-label={resolved === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+              title={resolved === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            >
+              {resolved === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+            </button>
             {sync.enabled && (
               <button
                 onClick={() => (sync.status === 'error' ? setTab('settings') : void sync.syncNow())}

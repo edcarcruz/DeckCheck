@@ -3,7 +3,7 @@ import { Check, Download, HelpCircle, Eraser, FlaskConical, HardDrive, RotateCcw
 import type { DeckCheckStore } from '../hooks/useDeckCheckStore';
 import type { SyncController } from '../hooks/useSync';
 import { SyncPanel } from './SyncPanel';
-import { THEMES, loadTheme, saveTheme, type ThemeId } from '../utils/theme';
+import { THEMES, useTheme } from '../utils/theme';
 import { STORAGE_KEY } from '../utils/constants';
 import { todayISO } from '../utils/format';
 import { buildBackup, parseState } from '../utils/storage';
@@ -66,7 +66,7 @@ export function SettingsScreen({
   const { state, clearSampleData, loadSampleData, resetAll, replaceState } = store;
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
-  const [theme, setTheme] = useState<ThemeId>(loadTheme);
+  const { theme, set: setTheme } = useTheme();
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
 
@@ -165,10 +165,7 @@ export function SettingsScreen({
                 key={t.id}
                 role="radio"
                 aria-checked={active}
-                onClick={() => {
-                  setTheme(t.id);
-                  saveTheme(t.id);
-                }}
+                onClick={() => setTheme(t.id)}
                 className={`rounded-xl border p-2.5 text-left transition ${
                   active ? 'border-emerald-400 bg-slate-800' : 'border-slate-700 bg-slate-950 hover:border-slate-600'
                 }`}

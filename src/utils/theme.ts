@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+
 /** Color themes. The palettes themselves live in index.css as `[data-theme]` blocks. */
 export type ThemeId = 'auto' | 'light' | 'classic' | 'midnight' | 'gold' | 'holo';
 
@@ -69,6 +71,7 @@ export const THEMES: ThemeMeta[] = [
 
 export const DEFAULT_THEME: ThemeId = 'holo';
 const THEME_KEY = 'deckcheck_v1_theme';
+const DARK_KEY = 'deckcheck_v1_theme_dark';
 
 const isTheme = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
 
@@ -91,8 +94,21 @@ const lightQuery = (): MediaQueryList | null =>
 export const resolveTheme = (id: ThemeId): ResolvedThemeId =>
   id === 'auto' ? (lightQuery()?.matches ? 'light' : SYSTEM_DARK) : id;
 
-let current: ThemeId = DEFAULT_THEME;
+let current: ThemeId = loadTheme();
 let watching = false;
+
+/** The dark theme to return to when leaving light mode with the quick toggle. */
+const loadLastDark = (): ResolvedThemeId => {
+  try {
+    const saved = localStorage.getItem(DARK_KEY);
+    return isTheme(saved) && saved !== 'light' && saved !== 'auto' ? saved : SYSTEM_DARK;
+  } catch {
+    return SYSTEM_DARK;
+  }
+};
+
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
 
 export const applyTheme = (id: ThemeId): void => {
   current = id;
@@ -104,16 +120,52 @@ export const applyTheme = (id: ThemeId): void => {
   if (!watching) {
     watching = true;
     lightQuery()?.addEventListener('change', () => {
-      if (current === 'auto') applyTheme('auto');
+      if (current === 'auto') {
+        applyTheme('auto');
+        notify();
+      }
     });
   }
 };
 
+/** Saves, applies and announces a theme choice to every component that shows it. */
 export const saveTheme = (id: ThemeId): void => {
   try {
     localStorage.setItem(THEME_KEY, id);
+    const resolved = resolveTheme(id);
+    if (resolved !== 'light') localStorage.setItem(DARK_KEY, resolved);
   } catch {
     /* storage unavailable */
   }
   applyTheme(id);
+  notify();
 };
+
+/** Quick light/dark switch: to light from anywhere, and back to the last dark theme you used. */
+export const toggleLightDark = (): void => {
+  const now = resolveTheme(current);
+  if (now === 'light') {
+    saveTheme(loadLastDark());
+    return;
+  }
+  // Remember the dark theme being left, even if it was chosen before this toggle existed.
+  try {
+    localStorage.setItem(DARK_KEY, now);
+  } catch {
+    /* storage unavailable */
+  }
+  saveTheme('light');
+};
+
+const snapshot = (): string => `${current}|${resolveTheme(current)}`;
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+/** Reactive theme state. `resolved` is what's actually painted ("auto" becomes light or dark). */
+export function useTheme(): { theme: ThemeId; resolved: ResolvedThemeId; set: (t: ThemeId) => void; toggle: () => void } {
+  const snap = useSyncExternalStore(subscribe, snapshot);
+  const [theme, resolved] = snap.split('|') as [ThemeId, ResolvedThemeId];
+  return { theme, resolved, set: saveTheme, toggle: toggleLightDark };
+}
