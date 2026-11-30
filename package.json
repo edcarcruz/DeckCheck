@@ -27,5 +27,6 @@
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^1.0.0",
     "wrangler": "^4.169.1"
-  }
+  },
+  "license": "MIT"
 }

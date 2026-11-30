@@ -46,3 +46,13 @@ src/
   utils/        storage, schema, sync merge, budget math, formatting, constants
 worker/         Cloudflare Worker + sync Durable Object
 ```
+
+## Disclaimer
+
+DeckCheck is an independent, unofficial fan project. It is not affiliated with, endorsed by, or sponsored by Nintendo, Creatures Inc., GAME FREAK inc., The Pokémon Company, or any other trading card game publisher. Pokémon and all related names, card names and images are trademarks or copyrights of their respective owners and are used here only to identify products.
+
+Card data and prices come from the free [TCGdex](https://tcgdex.dev) API, which in turn sources prices from TCGplayer and Cardmarket. Prices are estimates, can be out of date or missing, and are not financial advice. DeckCheck is a budgeting aid and makes no guarantee of accuracy, so check a price at the counter before you buy.
+
+## License
+
+Released under the [MIT License](LICENSE). The license covers the DeckCheck code only. It does not cover card art, names or other third-party content shown through TCGdex.
