@@ -164,7 +164,7 @@ export const pickVariant = (variants: VariantPrice[], key?: string): VariantPric
 
 /* ---------------- network ---------------- */
 
-async function getJson(path: string, outer?: AbortSignal): Promise<unknown> {
+export async function tcgdexGet(path: string, outer?: AbortSignal): Promise<unknown> {
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   const onAbort = () => ctrl.abort();
@@ -186,13 +186,7 @@ async function getJson(path: string, outer?: AbortSignal): Promise<unknown> {
 
 export async function searchCards(query: string, signal?: AbortSignal): Promise<CardHit[]> {
   const q = encodeURIComponent(query.trim());
-  return parseHits(await getJson(`/cards?name=${q}&pagination:page=1&pagination:itemsPerPage=20`, signal));
-}
-
-/** Finds sets by name. TCGdex has no sealed-product catalog or prices, so this only helps name the product. */
-export async function searchSets(query: string, signal?: AbortSignal): Promise<SetHit[]> {
-  const q = encodeURIComponent(query.trim());
-  return parseSets(await getJson(`/sets?name=${q}&pagination:page=1&pagination:itemsPerPage=15`, signal));
+  return parseHits(await tcgdexGet(`/cards?name=${q}&pagination:page=1&pagination:itemsPerPage=20`, signal));
 }
 
 const detailCache = new Map<string, CardDetail>();
@@ -200,14 +194,14 @@ const detailCache = new Map<string, CardDetail>();
 export async function getCard(id: string, signal?: AbortSignal): Promise<CardDetail> {
   const hit = detailCache.get(id);
   if (hit) return hit;
-  const card = parseCard(await getJson(`/cards/${encodeURIComponent(id)}`, signal));
+  const card = parseCard(await tcgdexGet(`/cards/${encodeURIComponent(id)}`, signal));
   detailCache.set(id, card);
   return card;
 }
 
 /** Fresh market price for a vaulted card's finish. Bypasses the cache; null if TCGdex has no price. */
 export async function fetchCurrentPrice(id: string, variantKey?: string, signal?: AbortSignal): Promise<number | null> {
-  const card = parseCard(await getJson(`/cards/${encodeURIComponent(id)}`, signal));
+  const card = parseCard(await tcgdexGet(`/cards/${encodeURIComponent(id)}`, signal));
   detailCache.set(id, card);
   return pickVariant(card.variants, variantKey)?.price ?? null;
 }

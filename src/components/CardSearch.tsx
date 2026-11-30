@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ImageOff, Loader2, Search, TrendingUp, X } from 'lucide-react';
-import { SPIKE_THRESHOLD, TcgdexError, getCard, searchCards, type CardDetail, type CardHit, type VariantPrice } from '../utils/tcgdex';
+import { AlertTriangle, ImageOff, Info, Loader2, Search, TrendingUp, X } from 'lucide-react';
+import { SPIKE_THRESHOLD, TcgdexError, getCard, type CardDetail, type CardHit, type VariantPrice } from '../utils/tcgdex';
+import { fetchPlanPage, keywordSearch, type SearchPage } from '../utils/tcgdexSearch';
 import { money } from '../utils/format';
 import { inputClass } from './ui';
 
@@ -37,6 +38,8 @@ export function CardSearch({
 }) {
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<CardHit[]>([]);
+  const [found, setFound] = useState<SearchPage | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
   const [loadingCard, setLoadingCard] = useState<string | null>(null);
@@ -47,6 +50,7 @@ export function CardSearch({
     const q = query.trim();
     if (q.length < 2) {
       setHits([]);
+      setFound(null);
       setState('idle');
       return;
     }
@@ -54,8 +58,9 @@ export function CardSearch({
     const ctrl = new AbortController();
     const id = window.setTimeout(async () => {
       try {
-        const res = await searchCards(q, ctrl.signal);
-        setHits(res);
+        const res = await keywordSearch(q, ctrl.signal);
+        setFound(res);
+        setHits(res?.hits ?? []);
         setState('done');
       } catch (err) {
         if (ctrl.signal.aborted) return;
@@ -68,6 +73,22 @@ export function CardSearch({
       ctrl.abort();
     };
   }, [query]);
+
+  const showMore = async () => {
+    if (!found) return;
+    setLoadingMore(true);
+    try {
+      const next = await fetchPlanPage(found.plan, found.page + 1);
+      const seen = new Set(hits.map((h) => h.id));
+      setHits([...hits, ...next.hits.filter((h) => !seen.has(h.id))]);
+      setFound({ ...found, page: found.page + 1, hasMore: next.hasMore });
+    } catch (err) {
+      setError(err instanceof TcgdexError ? err.message : 'Couldn’t load more.');
+      setState('error');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const choose = async (hit: CardHit) => {
     setLoadingCard(hit.id);
@@ -168,7 +189,7 @@ export function CardSearch({
           <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             className={`${inputClass} pl-10`}
-            placeholder="e.g. Charizard ex, Pikachu VMAX…"
+            placeholder="e.g. charizard 151 holo, water energy…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -182,11 +203,26 @@ export function CardSearch({
           )}
         </div>
       </label>
-      <p className="mt-1 text-xs text-slate-400">Optional. Skip it to type the details yourself (sealed boxes, other games).</p>
+      <p className="mt-1 text-xs text-slate-400">
+        Type keywords: a name plus a set, rarity or type — like “charizard 151”, “pikachu illustration rare” or “water
+        energy”. Optional; skip it to type the details yourself.
+      </p>
 
       {state === 'error' && <p className="mt-2 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{error}</p>}
       {state === 'done' && hits.length === 0 && (
         <p className="mt-2 rounded-lg bg-slate-950 px-3 py-2 text-sm text-slate-400">No cards found. Try another spelling, or enter it manually.</p>
+      )}
+      {state === 'done' && found && hits.length > 0 && (
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-slate-400" aria-live="polite">
+          <Info size={13} className="mt-0.5 shrink-0" />
+          <span>
+            Searching {found.plan.chips.join(' · ')}
+            {found.plan.note && <span className="block text-amber-300">{found.plan.note}</span>}
+            {found.relaxed && !found.plan.note && (
+              <span className="block text-amber-300">Looser match: showing cards whose name contains your words.</span>
+            )}
+          </span>
+        </p>
       )}
       {state === 'done' && hits.length > 0 && (
         <ul id="card-results" role="listbox" className="mt-2 max-h-72 divide-y divide-slate-800 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950">
@@ -210,6 +246,16 @@ export function CardSearch({
             </li>
           ))}
         </ul>
+      )}
+      {state === 'done' && found?.hasMore && (
+        <button
+          type="button"
+          onClick={() => void showMore()}
+          disabled={loadingMore}
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-700 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-60"
+        >
+          {loadingMore && <Loader2 size={15} className="animate-spin" />} Show more results
+        </button>
       )}
     </div>
   );
