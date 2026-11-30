@@ -106,10 +106,10 @@ export function AddExpenseSheet({
             />
           </Field>
         </div>
-        <Field label="Category">
+        <Field label="Category" group>
           <CategoryPicker value={category} onChange={setCategory} />
         </Field>
-        <Field label="Trigger">
+        <Field label="Trigger" group>
           <TriggerPicker value={trigger} onChange={setTrigger} />
         </Field>
         <div className="mb-5">

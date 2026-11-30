@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Download, Eraser, FlaskConical, HardDrive, RotateCcw, Smartphone, Upload } from 'lucide-react';
 import type { DeckCheckStore } from '../hooks/useDeckCheckStore';
+import type { SyncController } from '../hooks/useSync';
+import { SyncPanel } from './SyncPanel';
 import { STORAGE_KEY } from '../utils/constants';
 import { todayISO } from '../utils/format';
 import { buildBackup, parseState } from '../utils/storage';
@@ -47,7 +49,17 @@ function Row({
   );
 }
 
-export function SettingsScreen({ store }: { store: DeckCheckStore }) {
+export function SettingsScreen({
+  store,
+  sync,
+  pendingCode,
+  onPendingHandled,
+}: {
+  store: DeckCheckStore;
+  sync: SyncController;
+  pendingCode: string | null;
+  onPendingHandled: () => void;
+}) {
   const { state, clearSampleData, loadSampleData, resetAll, replaceState } = store;
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -88,7 +100,8 @@ export function SettingsScreen({ store }: { store: DeckCheckStore }) {
       const parsed = parseState(JSON.parse(await file.text()));
       if (
         !window.confirm(
-          `Replace current data with this backup? (${parsed.vault.length} vault items, ${parsed.expenses.length} expenses)`,
+          `Replace current data with this backup? (${parsed.vault.length} vault items, ${parsed.expenses.length} expenses)` +
+            (sync.enabled ? '\n\nSync is on, so this also replaces the data on your other devices.' : ''),
         )
       ) {
         return;
@@ -127,6 +140,9 @@ export function SettingsScreen({ store }: { store: DeckCheckStore }) {
           {message.text}
         </p>
       )}
+
+      <SectionTitle>Device sync</SectionTitle>
+      <SyncPanel sync={sync} pendingCode={pendingCode} onPendingHandled={onPendingHandled} />
 
       <SectionTitle>Sample data</SectionTitle>
       <Card className="divide-y divide-slate-800 overflow-hidden">
@@ -199,8 +215,11 @@ export function SettingsScreen({ store }: { store: DeckCheckStore }) {
             <HardDrive size={18} />
           </span>
           <span className="text-xs text-slate-500">
-            Data stays on this device in <code className="text-slate-400">localStorage</code> under{' '}
-            <code className="text-slate-400">{STORAGE_KEY}</code>. Nothing is sent anywhere.
+            Data is saved on this device in <code className="text-slate-400">localStorage</code> under{' '}
+            <code className="text-slate-400">{STORAGE_KEY}</code>.{' '}
+            {sync.enabled
+              ? 'With sync on, a copy is also stored on the DeckCheck server under your private code.'
+              : 'Nothing leaves this device unless you turn on sync.'}
           </span>
         </div>
       </Card>
@@ -213,7 +232,13 @@ export function SettingsScreen({ store }: { store: DeckCheckStore }) {
           sub="Erase all vault items, expenses, credit and limits."
           danger
           onClick={() => {
-            if (window.confirm('Erase all DeckCheck data on this device? Export a backup first if unsure.')) {
+            if (
+              window.confirm(
+                sync.enabled
+                  ? 'Erase all DeckCheck data? Sync is on, so this erases it on your other devices too. Export a backup first if unsure.'
+                  : 'Erase all DeckCheck data on this device? Export a backup first if unsure.',
+              )
+            ) {
               resetAll();
               setMessage({ tone: 'ok', text: 'All data reset.' });
             }

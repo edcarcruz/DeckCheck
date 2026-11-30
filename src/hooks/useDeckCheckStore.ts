@@ -12,6 +12,7 @@ import { HOUR_MS } from '../utils/constants';
 import { roundMoney, todayISO, uid } from '../utils/format';
 import { createEmptyState, createSampleState, loadState, saveState } from '../utils/storage';
 import { normalizeBudget, percentsFromLimits, summarize } from '../utils/calc';
+import { fingerprint, mergeStates, stampChanges } from '../utils/sync';
 
 export interface NewVaultInput {
   name: string;
@@ -52,6 +53,11 @@ const applyPurchase = (
 
 export function useDeckCheckStore() {
   const [state, setState] = useState<DeckCheckState>(loadState);
+
+  /** Applies a local edit and stamps changed records so they merge correctly across devices. */
+  const commit = useCallback((fn: (s: DeckCheckState) => DeckCheckState) => {
+    setState((s) => stampChanges(s, fn(s)));
+  }, []);
 
   // Persist every change.
   useEffect(() => {
@@ -105,13 +111,13 @@ export function useDeckCheckStore() {
       unlockAt: createdAt + input.cooldownHours * HOUR_MS,
       status: 'locked',
     };
-    setState((s) => ({ ...s, vault: [item, ...s.vault] }));
-  }, []);
+    commit((s) => ({ ...s, vault: [item, ...s.vault] }));
+  }, [commit]);
 
   /** Dev / demo helper: shifts an item's timeline back so the cooldown elapses faster. */
   const fastForward = useCallback((id: string, hours = 48) => {
     const shift = hours * HOUR_MS;
-    setState((s) => ({
+    commit((s) => ({
       ...s,
       vault: s.vault.map((v) => {
         if (v.id !== id || v.status !== 'locked') return v;
@@ -124,19 +130,19 @@ export function useDeckCheckStore() {
         };
       }),
     }));
-  }, []);
+  }, [commit]);
 
   const resistItem = useCallback((id: string) => {
-    setState((s) => ({
+    commit((s) => ({
       ...s,
       vault: s.vault.map((v) =>
         v.id === id && v.status === 'unlocked' ? { ...v, status: 'resisted', resolvedAt: Date.now() } : v,
       ),
     }));
-  }, []);
+  }, [commit]);
 
   const purchaseItem = useCallback((id: string, useCredit: boolean) => {
-    setState((s) => {
+    commit((s) => {
       const item = s.vault.find((v) => v.id === id);
       if (!item || item.status !== 'unlocked') return s;
       const next = applyPurchase(
@@ -156,20 +162,20 @@ export function useDeckCheckStore() {
         vault: next.vault.map((v) => (v.id === id ? { ...v, status: 'purchased', resolvedAt: Date.now() } : v)),
       };
     });
-  }, []);
+  }, [commit]);
 
   const deleteVaultItem = useCallback((id: string) => {
-    setState((s) => ({
+    commit((s) => ({
       ...s,
       vault: s.vault.filter((v) => v.id !== id),
       sampleIds: s.sampleIds.filter((x) => x !== id),
     }));
-  }, []);
+  }, [commit]);
 
   /* ---------------- Expenses ---------------- */
 
   const addExpense = useCallback((input: NewExpenseInput, useCredit: boolean) => {
-    setState((s) =>
+    commit((s) =>
       applyPurchase(
         s,
         {
@@ -182,11 +188,11 @@ export function useDeckCheckStore() {
         useCredit,
       ),
     );
-  }, []);
+  }, [commit]);
 
   /** Deletes an expense and refunds any trade-in credit it consumed. */
   const deleteExpense = useCallback((id: string) => {
-    setState((s) => {
+    commit((s) => {
       const exp = s.expenses.find((e) => e.id === id);
       if (!exp) return s;
       const refund = exp.creditUsed ?? 0;
@@ -201,20 +207,20 @@ export function useDeckCheckStore() {
             : s.tradeIns,
       };
     });
-  }, []);
+  }, [commit]);
 
   /* ---------------- Budget ---------------- */
 
   const setMonthlyLimit = useCallback((monthlyLimit: number) => {
-    setState((s) => ({
+    commit((s) => ({
       ...s,
       budget: normalizeBudget({ ...s.budget, monthlyLimit: roundMoney(Math.max(0, monthlyLimit)) }),
     }));
-  }, []);
+  }, [commit]);
 
   /** Sets one bucket's share of the monthly limit (percent mode). */
   const setCategoryPercent = useCallback((category: Category, value: number) => {
-    setState((s) => {
+    commit((s) => {
       const base = s.budget.categoryPercents ?? percentsFromLimits(s.budget.monthlyLimit, s.budget.categoryLimits);
       const pct = Math.round(Math.min(100, Math.max(0, value)) * 10) / 10;
       return {
@@ -222,11 +228,11 @@ export function useDeckCheckStore() {
         budget: normalizeBudget({ ...s.budget, limitMode: 'percent', categoryPercents: { ...base, [category]: pct } }),
       };
     });
-  }, []);
+  }, [commit]);
 
   /** Switches between dollar and percentage limits, converting the current values so nothing jumps. */
   const setLimitMode = useCallback((mode: LimitMode) => {
-    setState((s) => {
+    commit((s) => {
       if ((s.budget.limitMode ?? 'amount') === mode) return s;
       if (mode === 'percent') {
         return {
@@ -240,7 +246,7 @@ export function useDeckCheckStore() {
       }
       return { ...s, budget: { ...s.budget, limitMode: 'amount' } };
     });
-  }, []);
+  }, [commit]);
 
   /** Saves the whole limits panel in one step. */
   const saveLimits = useCallback(
@@ -250,7 +256,7 @@ export function useDeckCheckStore() {
       categoryLimits: Record<Category, number>;
       categoryPercents: Record<Category, number>;
     }) => {
-      setState((s) => ({
+      commit((s) => ({
         ...s,
         budget: normalizeBudget({
           ...s.budget,
@@ -265,7 +271,7 @@ export function useDeckCheckStore() {
   );
 
   const setCategoryLimit = useCallback((category: Category, value: number) => {
-    setState((s) => ({
+    commit((s) => ({
       ...s,
       budget: {
         ...s.budget,
@@ -273,11 +279,11 @@ export function useDeckCheckStore() {
         categoryLimits: { ...s.budget.categoryLimits, [category]: roundMoney(Math.max(0, value)) },
       },
     }));
-  }, []);
+  }, [commit]);
 
   /** Adds (positive) or removes (negative) trade-in / sell credit. Balance never drops below zero. */
   const adjustTradeIn = useCallback((amount: number, note: string) => {
-    setState((s) => {
+    commit((s) => {
       const nextBalance = roundMoney(Math.max(0, s.budget.tradeInBalance + amount));
       const applied = roundMoney(nextBalance - s.budget.tradeInBalance);
       if (applied === 0) return s;
@@ -290,15 +296,52 @@ export function useDeckCheckStore() {
         ],
       };
     });
-  }, []);
+  }, [commit]);
 
   const updateBudget = useCallback((patch: Partial<BudgetConfig>) => {
-    setState((s) => ({ ...s, budget: { ...s.budget, ...patch } }));
-  }, []);
+    commit((s) => ({ ...s, budget: { ...s.budget, ...patch } }));
+  }, [commit]);
 
   /* ---------------- Data management ---------------- */
 
   const clearSampleData = useCallback(() => {
+    commit((s) => {
+      const ids = new Set(s.sampleIds);
+      return {
+        ...s,
+        vault: s.vault.filter((v) => !ids.has(v.id)),
+        expenses: s.expenses.filter((e) => !ids.has(e.id)),
+        sampleIds: [],
+      };
+    });
+  }, [commit]);
+
+  const loadSampleData = useCallback(() => {
+    commit((s) => {
+      const sample = createSampleState();
+      return {
+        ...s,
+        vault: [...sample.vault, ...s.vault],
+        sampleIds: [...s.sampleIds, ...sample.sampleIds],
+      };
+    });
+  }, [commit]);
+
+  const resetAll = useCallback(() => commit(() => createEmptyState()), [commit]);
+  const replaceState = useCallback((next: DeckCheckState) => commit(() => next), [commit]);
+
+  /* ---------------- Sync ---------------- */
+
+  /** Merges state received from another device. Not stamped: these aren't local edits. */
+  const applyRemote = useCallback((remote: DeckCheckState) => {
+    setState((s) => {
+      const merged = mergeStates(s, remote);
+      return fingerprint(merged) === fingerprint(s) ? s : merged;
+    });
+  }, []);
+
+  /** Before joining sync: drop this device's demo items without deleting them elsewhere. */
+  const dropLocalSamples = useCallback(() => {
     setState((s) => {
       const ids = new Set(s.sampleIds);
       return {
@@ -309,20 +352,6 @@ export function useDeckCheckStore() {
       };
     });
   }, []);
-
-  const loadSampleData = useCallback(() => {
-    setState((s) => {
-      const sample = createSampleState();
-      return {
-        ...s,
-        vault: [...sample.vault, ...s.vault],
-        sampleIds: [...s.sampleIds, ...sample.sampleIds],
-      };
-    });
-  }, []);
-
-  const resetAll = useCallback(() => setState(createEmptyState()), []);
-  const replaceState = useCallback((next: DeckCheckState) => setState(next), []);
 
   return {
     state,
@@ -345,6 +374,8 @@ export function useDeckCheckStore() {
     loadSampleData,
     resetAll,
     replaceState,
+    applyRemote,
+    dropLocalSamples,
   };
 }
 

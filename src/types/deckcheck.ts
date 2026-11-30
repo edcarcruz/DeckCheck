@@ -17,6 +17,8 @@ export interface VaultItem {
   status: VaultStatus;
   /** Timestamp of the resist/purchase decision, if any. */
   resolvedAt?: number;
+  /** Last local edit (ms). Used to merge changes between synced devices. */
+  updatedAt?: number;
 }
 
 export interface ExpenseItem {
@@ -30,6 +32,8 @@ export interface ExpenseItem {
   fromVault?: boolean;
   /** Portion of `price` paid with trade-in / sell credit (does not count against cash budget). */
   creditUsed?: number;
+  /** Last local edit (ms). Used to merge changes between synced devices. */
+  updatedAt?: number;
 }
 
 /** How category limits are set: fixed dollar amounts, or a percentage of the monthly limit. */
@@ -61,6 +65,10 @@ export interface DeckCheckState {
   tradeIns: TradeInEntry[];
   /** IDs of seeded sample records so they can be cleared in one tap. */
   sampleIds: string[];
+  /** Deleted record IDs → deletion time, so deletions propagate between synced devices. */
+  deleted?: Record<string, number>;
+  /** Last edit to monthly/category limits (ms). Limits merge last-writer-wins. */
+  budgetUpdatedAt?: number;
 }
 
 export type TabId = 'vault' | 'budget' | 'insights' | 'settings';

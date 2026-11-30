@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ShieldCheck, WifiOff } from 'lucide-react';
+import { Cloud, CloudOff, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
 import type { TabId } from './types/deckcheck';
 import { useDeckCheckStore } from './hooks/useDeckCheckStore';
+import { useSync } from './hooks/useSync';
+import { isValidCode, normalizeCode } from './utils/sync';
 import { BottomNav } from './components/BottomNav';
 import { BudgetScreen } from './components/BudgetScreen';
 import { InsightsScreen } from './components/InsightsScreen';
@@ -12,9 +14,21 @@ const TAB_KEY = 'deckcheck_v1_tab';
 const isTab = (v: string | null): v is TabId =>
   v === 'vault' || v === 'budget' || v === 'insights' || v === 'settings';
 
+/** Reads a sync code from a join link (`/#sync=CODE`) and removes it from the address bar. */
+const takeHashCode = (): string | null => {
+  const m = window.location.hash.match(/^#sync=([A-Za-z0-9-]+)/);
+  if (!m) return null;
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  const code = normalizeCode(m[1]);
+  return isValidCode(code) ? code : null;
+};
+
 export default function App() {
   const store = useDeckCheckStore();
+  const sync = useSync(store);
+  const [pendingCode, setPendingCode] = useState<string | null>(() => takeHashCode());
   const [tab, setTab] = useState<TabId>(() => {
+    if (pendingCode) return 'settings';
     try {
       const saved = sessionStorage.getItem(TAB_KEY);
       return isTab(saved) ? saved : 'vault';
@@ -59,18 +73,45 @@ export default function App() {
               <p className="text-[11px] text-slate-500">Play more. Regret less.</p>
             </div>
           </div>
-          {!online && (
-            <span className="flex items-center gap-1 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-slate-400">
-              <WifiOff size={12} /> Offline
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {!online && (
+              <span className="flex items-center gap-1 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-slate-400">
+                <WifiOff size={12} /> Offline
+              </span>
+            )}
+            {sync.enabled && (
+              <button
+                onClick={() => (sync.status === 'error' ? setTab('settings') : void sync.syncNow())}
+                className={`flex h-9 w-9 items-center justify-center rounded-full border border-slate-800 bg-slate-900 ${
+                  sync.status === 'error' ? 'text-rose-400' : sync.status === 'offline' ? 'text-slate-500' : 'text-emerald-400'
+                }`}
+                aria-label={sync.status === 'error' ? 'Sync problem — open settings' : 'Sync now'}
+                title={sync.error ?? 'Synced across your devices'}
+              >
+                {sync.status === 'syncing' ? (
+                  <RefreshCw size={15} className="animate-spin" />
+                ) : sync.status === 'error' || sync.status === 'offline' ? (
+                  <CloudOff size={15} />
+                ) : (
+                  <Cloud size={15} />
+                )}
+              </button>
+            )}
+          </div>
         </header>
 
         <main>
           {tab === 'vault' && <VaultScreen store={store} />}
           {tab === 'budget' && <BudgetScreen store={store} />}
           {tab === 'insights' && <InsightsScreen store={store} />}
-          {tab === 'settings' && <SettingsScreen store={store} />}
+          {tab === 'settings' && (
+            <SettingsScreen
+              store={store}
+              sync={sync}
+              pendingCode={pendingCode && pendingCode !== sync.code ? pendingCode : null}
+              onPendingHandled={() => setPendingCode(null)}
+            />
+          )}
         </main>
       </div>
       <BottomNav tab={tab} onChange={setTab} vaultBadge={unlocked} />

@@ -89,10 +89,10 @@ export function AddVaultSheet({
             />
           </Field>
         </div>
-        <Field label="Category">
+        <Field label="Category" group>
           <CategoryPicker value={category} onChange={setCategory} />
         </Field>
-        <Field label="What’s driving this? (required)">
+        <Field label="What’s driving this? (required)" group>
           <TriggerPicker value={trigger} onChange={setTrigger} />
         </Field>
         <Field label="Why do I want this right now?" hint="Be honest. Future-you will read this when the timer ends.">

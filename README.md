@@ -9,6 +9,7 @@ A mobile-first Progressive Web App (PWA) for Trading Card Game players. It combi
 - **Category buckets:** Singles & Upgrades, Sealed & Ripping, and Events & Supplies, each with a limit you can edit inline, plus an expense log.
 - **Mindset insights:** compares planned and impulse spending, breaks spending down by trigger, and shows how often you pass on vaulted items. All charts are plain SVG/CSS.
 - **LGS Counter Check:** a 3-question pause before any buy tagged Hype/FOMO or Tilt/Stress.
+- **Device sync:** keeps your phone and tablet in sync using a private 20-character code, which you can type in or scan as a QR code. No account is needed. Each device saves every change locally first and syncs in the background. Edits made offline on both devices are merged record by record, and deletions carry over to the other devices.
 - **Offline and installable:** a service worker from `vite-plugin-pwa` caches the app. Data is stored in `localStorage` under `deckcheck_v1`, and you can export or import a JSON backup from Settings.
 
 ## Stack
@@ -22,7 +23,16 @@ npm install
 npm run dev       # local dev server
 npm run build     # type-check + production build (includes service worker)
 npm run preview   # serve the production build to test install/offline
+npm run dev:full  # build + run the Cloudflare Worker locally (includes the sync API)
 ```
+
+## Hosting
+
+DeckCheck is deployed as a Cloudflare Worker. See `wrangler.jsonc`.
+
+- Workers Static Assets serves the PWA from `dist/`.
+- `worker/index.ts` handles `/api/sync/:code`. Each sync code has its own SQLite-backed Durable Object (`SyncSpace`), which stores the merged state. Durable Objects are created automatically on deploy, so you don't need to set anything up in the dashboard.
+- Cloudflare build settings are build command `npm run build` and deploy command `npx wrangler deploy`.
 
 ## Structure
 
@@ -31,5 +41,6 @@ src/
   components/   UI screens, sheets and primitives
   hooks/        useDeckCheckStore (state + persistence), useNow (ticking clock)
   types/        deckcheck.ts data models
-  utils/        storage, budget math, formatting, constants
+  utils/        storage, schema, sync merge, budget math, formatting, constants
+worker/         Cloudflare Worker + sync Durable Object
 ```

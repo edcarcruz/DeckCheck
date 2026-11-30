@@ -77,7 +77,30 @@ export function Sheet({
   );
 }
 
-export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
+export function Field({
+  label,
+  children,
+  hint,
+  group = false,
+}: {
+  label: string;
+  children: ReactNode;
+  hint?: ReactNode;
+  /** Set for button groups: renders a labelled group instead of a <label>, which would name only the first button. */
+  group?: boolean;
+}) {
+  if (group) {
+    const id = `grp-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
+    return (
+      <div className="mb-4" role="group" aria-labelledby={id}>
+        <span id={id} className="mb-1.5 block text-sm font-medium text-slate-300">
+          {label}
+        </span>
+        {children}
+        {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
+      </div>
+    );
+  }
   return (
     <label className="mb-4 block">
       <span className="mb-1.5 block text-sm font-medium text-slate-300">{label}</span>
