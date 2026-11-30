@@ -4,6 +4,8 @@ import type { TabId } from './types/deckcheck';
 import { useDeckCheckStore } from './hooks/useDeckCheckStore';
 import { useSync } from './hooks/useSync';
 import { isValidCode, normalizeCode } from './utils/sync';
+import { isFirstVisit, markWelcomeSeen } from './utils/onboarding';
+import { Welcome } from './components/Welcome';
 import { BottomNav } from './components/BottomNav';
 import { BudgetScreen } from './components/BudgetScreen';
 import { InsightsScreen } from './components/InsightsScreen';
@@ -27,6 +29,11 @@ export default function App() {
   const store = useDeckCheckStore();
   const sync = useSync(store);
   const [pendingCode, setPendingCode] = useState<string | null>(() => takeHashCode());
+  // New devices get the welcome tour once. Someone opening a sync-join link is mid-task, so skip it for them.
+  const [tour, setTour] = useState(() => {
+    if (isFirstVisit && pendingCode) markWelcomeSeen();
+    return isFirstVisit && !pendingCode;
+  });
   const [tab, setTab] = useState<TabId>(() => {
     if (pendingCode) return 'settings';
     try {
@@ -121,11 +128,21 @@ export default function App() {
               sync={sync}
               pendingCode={pendingCode && pendingCode !== sync.code ? pendingCode : null}
               onPendingHandled={() => setPendingCode(null)}
+              onReplayTour={() => setTour(true)}
             />
           )}
         </main>
       </div>
       <BottomNav tab={tab} onChange={setTab} vaultBadge={unlocked} />
+      {tour && (
+        <Welcome
+          onFinish={(action) => {
+            markWelcomeSeen();
+            if (action === 'clear') store.clearSampleData();
+            setTour(false);
+          }}
+        />
+      )}
     </div>
   );
 }

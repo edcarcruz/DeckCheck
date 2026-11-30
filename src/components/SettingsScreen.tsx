@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Download, Eraser, FlaskConical, HardDrive, RotateCcw, Smartphone, Upload } from 'lucide-react';
+import { Check, Download, HelpCircle, Eraser, FlaskConical, HardDrive, RotateCcw, Smartphone, Upload } from 'lucide-react';
 import type { DeckCheckStore } from '../hooks/useDeckCheckStore';
 import type { SyncController } from '../hooks/useSync';
 import { SyncPanel } from './SyncPanel';
@@ -55,11 +55,13 @@ export function SettingsScreen({
   sync,
   pendingCode,
   onPendingHandled,
+  onReplayTour,
 }: {
   store: DeckCheckStore;
   sync: SyncController;
   pendingCode: string | null;
   onPendingHandled: () => void;
+  onReplayTour: () => void;
 }) {
   const { state, clearSampleData, loadSampleData, resetAll, replaceState } = store;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -142,6 +144,16 @@ export function SettingsScreen({
           {message.text}
         </p>
       )}
+
+      <SectionTitle>Help</SectionTitle>
+      <Card className="overflow-hidden">
+        <Row
+          icon={<HelpCircle size={18} />}
+          title="Welcome tour & guide"
+          sub="A quick walk through what DeckCheck does and how to use it."
+          onClick={onReplayTour}
+        />
+      </Card>
 
       <SectionTitle>Appearance</SectionTitle>
       <Card className="p-3">
