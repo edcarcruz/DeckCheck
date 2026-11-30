@@ -1,0 +1,79 @@
+import type { Category, DeckCheckState, ExpenseItem, TriggerTag, VaultItem } from '../types/deckcheck';
+import { CATEGORIES, TRIGGERS } from './constants';
+import { monthKey, roundMoney } from './format';
+
+/** Cash portion of an expense — the part that counts against the monthly budget. */
+export const cashPortion = (e: ExpenseItem): number => roundMoney(e.price - (e.creditUsed ?? 0));
+
+export const isThisMonth = (e: ExpenseItem, now = new Date()): boolean =>
+  e.date.startsWith(monthKey(now));
+
+export const effectiveStatus = (item: VaultItem, now: number): VaultItem['status'] =>
+  item.status === 'locked' && now >= item.unlockAt ? 'unlocked' : item.status;
+
+export interface BudgetSummary {
+  monthExpenses: ExpenseItem[];
+  totalSpent: number;
+  netRemaining: number;
+  available: number;
+  pctUsed: number;
+  byCategory: Record<Category, number>;
+  fomoResisted: number;
+  resistedCount: number;
+}
+
+export const summarize = (state: DeckCheckState, now = new Date()): BudgetSummary => {
+  const monthExpenses = state.expenses.filter((e) => isThisMonth(e, now));
+  const byCategory = Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
+  let totalSpent = 0;
+  for (const e of monthExpenses) {
+    const cash = cashPortion(e);
+    byCategory[e.category] = roundMoney(byCategory[e.category] + cash);
+    totalSpent += cash;
+  }
+  totalSpent = roundMoney(totalSpent);
+  const { monthlyLimit, tradeInBalance } = state.budget;
+  const available = roundMoney(monthlyLimit + tradeInBalance);
+  const netRemaining = roundMoney(available - totalSpent);
+  const pctUsed = available > 0 ? (totalSpent / available) * 100 : totalSpent > 0 ? 100 : 0;
+  const resisted = state.vault.filter((v) => v.status === 'resisted');
+  return {
+    monthExpenses,
+    totalSpent,
+    netRemaining,
+    available,
+    pctUsed,
+    byCategory,
+    fomoResisted: roundMoney(resisted.reduce((s, v) => s + v.price, 0)),
+    resistedCount: resisted.length,
+  };
+};
+
+export const byTrigger = (expenses: ExpenseItem[]): Record<TriggerTag, { amount: number; count: number }> => {
+  const out = Object.fromEntries(TRIGGERS.map((t) => [t, { amount: 0, count: 0 }])) as Record<
+    TriggerTag,
+    { amount: number; count: number }
+  >;
+  for (const e of expenses) {
+    out[e.trigger].amount = roundMoney(out[e.trigger].amount + e.price);
+    out[e.trigger].count += 1;
+  }
+  return out;
+};
+
+/** Health color tier for a usage percentage. */
+export type HealthTier = 'good' | 'warn' | 'danger';
+export const healthTier = (pct: number): HealthTier => (pct >= 90 ? 'danger' : pct >= 75 ? 'warn' : 'good');
+
+/** Bar fill per tier; the bar animates between them with a CSS color transition. */
+export const HEALTH_FILL: Record<HealthTier, string> = {
+  good: '#10b981',
+  warn: '#f59e0b',
+  danger: '#f43f5e',
+};
+
+export const HEALTH_TEXT: Record<HealthTier, string> = {
+  good: 'text-emerald-400',
+  warn: 'text-amber-400',
+  danger: 'text-rose-400',
+};

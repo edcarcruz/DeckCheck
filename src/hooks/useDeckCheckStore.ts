@@ -1,0 +1,291 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type {
+  BudgetConfig,
+  Category,
+  DeckCheckState,
+  ExpenseItem,
+  TriggerTag,
+  VaultItem,
+} from '../types/deckcheck';
+import { HOUR_MS } from '../utils/constants';
+import { roundMoney, todayISO, uid } from '../utils/format';
+import { createEmptyState, createSampleState, loadState, saveState } from '../utils/storage';
+import { summarize } from '../utils/calc';
+
+export interface NewVaultInput {
+  name: string;
+  game?: string;
+  price: number;
+  category: Category;
+  trigger: TriggerTag;
+  reason: string;
+  cooldownHours: number;
+}
+
+export interface NewExpenseInput {
+  name: string;
+  price: number;
+  category: Category;
+  trigger: TriggerTag;
+  date: string;
+}
+
+/** Applies trade-in credit (if requested) and returns the expense + updated state pieces. */
+const applyPurchase = (
+  state: DeckCheckState,
+  input: Omit<ExpenseItem, 'id' | 'creditUsed'>,
+  useCredit: boolean,
+): DeckCheckState => {
+  const credit = useCredit ? roundMoney(Math.min(state.budget.tradeInBalance, input.price)) : 0;
+  const expense: ExpenseItem = { ...input, id: uid(), creditUsed: credit > 0 ? credit : undefined };
+  return {
+    ...state,
+    expenses: [expense, ...state.expenses],
+    budget: { ...state.budget, tradeInBalance: roundMoney(state.budget.tradeInBalance - credit) },
+    tradeIns:
+      credit > 0
+        ? [{ id: uid(), note: `Applied to ${input.name}`, amount: -credit, createdAt: Date.now() }, ...state.tradeIns]
+        : state.tradeIns,
+  };
+};
+
+export function useDeckCheckStore() {
+  const [state, setState] = useState<DeckCheckState>(loadState);
+
+  // Persist every change.
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  // Flip locked → unlocked once cooldowns expire (checked every second).
+  useEffect(() => {
+    const tick = () => {
+      const now = Date.now();
+      setState((s) =>
+        s.vault.some((v) => v.status === 'locked' && v.unlockAt <= now)
+          ? {
+              ...s,
+              vault: s.vault.map((v) =>
+                v.status === 'locked' && v.unlockAt <= now ? { ...v, status: 'unlocked' } : v,
+              ),
+            }
+          : s,
+      );
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Keep multiple open tabs in sync.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === 'deckcheck_v1') setState(loadState());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const summary = useMemo(() => summarize(state), [state]);
+
+  /* ---------------- Vault ---------------- */
+
+  const addVaultItem = useCallback((input: NewVaultInput) => {
+    const createdAt = Date.now();
+    const item: VaultItem = {
+      id: uid(),
+      name: input.name.trim(),
+      game: input.game?.trim() || undefined,
+      price: roundMoney(input.price),
+      category: input.category,
+      trigger: input.trigger,
+      reason: input.reason.trim(),
+      createdAt,
+      unlockAt: createdAt + input.cooldownHours * HOUR_MS,
+      status: 'locked',
+    };
+    setState((s) => ({ ...s, vault: [item, ...s.vault] }));
+  }, []);
+
+  /** Dev / demo helper: shifts an item's timeline back so the cooldown elapses faster. */
+  const fastForward = useCallback((id: string, hours = 48) => {
+    const shift = hours * HOUR_MS;
+    setState((s) => ({
+      ...s,
+      vault: s.vault.map((v) => {
+        if (v.id !== id || v.status !== 'locked') return v;
+        const unlockAt = v.unlockAt - shift;
+        return {
+          ...v,
+          createdAt: v.createdAt - shift,
+          unlockAt,
+          status: unlockAt <= Date.now() ? 'unlocked' : 'locked',
+        };
+      }),
+    }));
+  }, []);
+
+  const resistItem = useCallback((id: string) => {
+    setState((s) => ({
+      ...s,
+      vault: s.vault.map((v) =>
+        v.id === id && v.status === 'unlocked' ? { ...v, status: 'resisted', resolvedAt: Date.now() } : v,
+      ),
+    }));
+  }, []);
+
+  const purchaseItem = useCallback((id: string, useCredit: boolean) => {
+    setState((s) => {
+      const item = s.vault.find((v) => v.id === id);
+      if (!item || item.status !== 'unlocked') return s;
+      const next = applyPurchase(
+        s,
+        {
+          name: item.name,
+          price: item.price,
+          category: item.category,
+          trigger: item.trigger,
+          date: todayISO(),
+          fromVault: true,
+        },
+        useCredit,
+      );
+      return {
+        ...next,
+        vault: next.vault.map((v) => (v.id === id ? { ...v, status: 'purchased', resolvedAt: Date.now() } : v)),
+      };
+    });
+  }, []);
+
+  const deleteVaultItem = useCallback((id: string) => {
+    setState((s) => ({
+      ...s,
+      vault: s.vault.filter((v) => v.id !== id),
+      sampleIds: s.sampleIds.filter((x) => x !== id),
+    }));
+  }, []);
+
+  /* ---------------- Expenses ---------------- */
+
+  const addExpense = useCallback((input: NewExpenseInput, useCredit: boolean) => {
+    setState((s) =>
+      applyPurchase(
+        s,
+        {
+          name: input.name.trim(),
+          price: roundMoney(input.price),
+          category: input.category,
+          trigger: input.trigger,
+          date: input.date,
+        },
+        useCredit,
+      ),
+    );
+  }, []);
+
+  /** Deletes an expense and refunds any trade-in credit it consumed. */
+  const deleteExpense = useCallback((id: string) => {
+    setState((s) => {
+      const exp = s.expenses.find((e) => e.id === id);
+      if (!exp) return s;
+      const refund = exp.creditUsed ?? 0;
+      return {
+        ...s,
+        expenses: s.expenses.filter((e) => e.id !== id),
+        sampleIds: s.sampleIds.filter((x) => x !== id),
+        budget: { ...s.budget, tradeInBalance: roundMoney(s.budget.tradeInBalance + refund) },
+        tradeIns:
+          refund > 0
+            ? [{ id: uid(), note: `Refund: removed ${exp.name}`, amount: refund, createdAt: Date.now() }, ...s.tradeIns]
+            : s.tradeIns,
+      };
+    });
+  }, []);
+
+  /* ---------------- Budget ---------------- */
+
+  const setMonthlyLimit = useCallback((monthlyLimit: number) => {
+    setState((s) => ({ ...s, budget: { ...s.budget, monthlyLimit: roundMoney(Math.max(0, monthlyLimit)) } }));
+  }, []);
+
+  const setCategoryLimit = useCallback((category: Category, value: number) => {
+    setState((s) => ({
+      ...s,
+      budget: {
+        ...s.budget,
+        categoryLimits: { ...s.budget.categoryLimits, [category]: roundMoney(Math.max(0, value)) },
+      },
+    }));
+  }, []);
+
+  /** Adds (positive) or removes (negative) trade-in / sell credit. Balance never drops below zero. */
+  const adjustTradeIn = useCallback((amount: number, note: string) => {
+    setState((s) => {
+      const nextBalance = roundMoney(Math.max(0, s.budget.tradeInBalance + amount));
+      const applied = roundMoney(nextBalance - s.budget.tradeInBalance);
+      if (applied === 0) return s;
+      return {
+        ...s,
+        budget: { ...s.budget, tradeInBalance: nextBalance },
+        tradeIns: [
+          { id: uid(), note: note.trim() || (applied > 0 ? 'Trade-in credit' : 'Correction'), amount: applied, createdAt: Date.now() },
+          ...s.tradeIns,
+        ],
+      };
+    });
+  }, []);
+
+  const updateBudget = useCallback((patch: Partial<BudgetConfig>) => {
+    setState((s) => ({ ...s, budget: { ...s.budget, ...patch } }));
+  }, []);
+
+  /* ---------------- Data management ---------------- */
+
+  const clearSampleData = useCallback(() => {
+    setState((s) => {
+      const ids = new Set(s.sampleIds);
+      return {
+        ...s,
+        vault: s.vault.filter((v) => !ids.has(v.id)),
+        expenses: s.expenses.filter((e) => !ids.has(e.id)),
+        sampleIds: [],
+      };
+    });
+  }, []);
+
+  const loadSampleData = useCallback(() => {
+    setState((s) => {
+      const sample = createSampleState();
+      return {
+        ...s,
+        vault: [...sample.vault, ...s.vault],
+        sampleIds: [...s.sampleIds, ...sample.sampleIds],
+      };
+    });
+  }, []);
+
+  const resetAll = useCallback(() => setState(createEmptyState()), []);
+  const replaceState = useCallback((next: DeckCheckState) => setState(next), []);
+
+  return {
+    state,
+    summary,
+    addVaultItem,
+    fastForward,
+    resistItem,
+    purchaseItem,
+    deleteVaultItem,
+    addExpense,
+    deleteExpense,
+    setMonthlyLimit,
+    setCategoryLimit,
+    adjustTradeIn,
+    updateBudget,
+    clearSampleData,
+    loadSampleData,
+    resetAll,
+    replaceState,
+  };
+}
+
+export type DeckCheckStore = ReturnType<typeof useDeckCheckStore>;
