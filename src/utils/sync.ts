@@ -37,7 +37,16 @@ function mergeById<T extends { id: string }>(
   return [...map.values()];
 }
 
+/** Picks the winning copy, then keeps whichever price reading is newer (price checks aren't edits). */
 const pickVault = (x: VaultItem, y: VaultItem): VaultItem => {
+  const w = pickVaultBase(x, y);
+  const l = w === x ? y : x;
+  return (l.lastPriceCheckAt ?? 0) > (w.lastPriceCheckAt ?? 0)
+    ? { ...w, currentPrice: l.currentPrice, lastPriceCheckAt: l.lastPriceCheckAt }
+    : w;
+};
+
+const pickVaultBase = (x: VaultItem, y: VaultItem): VaultItem => {
   const tx = vaultTime(x);
   const ty = vaultTime(y);
   if (tx !== ty) return tx > ty ? x : y;
@@ -129,7 +138,7 @@ export function stampChanges(prev: DeckCheckState, next: DeckCheckState, now = D
 export function prepareForSync(state: DeckCheckState, now = Date.now()): DeckCheckState {
   const diff = roundMoney(state.budget.tradeInBalance - tradeInSum(state.tradeIns));
   if (Math.abs(diff) < 0.01) return state;
-  const entry: TradeInEntry = { id: uid(), note: 'Opening balance', amount: diff, createdAt: now };
+  const entry: TradeInEntry = { id: uid(), note: 'Opening balance', amount: diff, createdAt: now, kind: 'opening' };
   return { ...state, tradeIns: [entry, ...state.tradeIns] };
 }
 

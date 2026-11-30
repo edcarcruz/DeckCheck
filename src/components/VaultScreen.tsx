@@ -42,7 +42,7 @@ function Celebration({ item, onDone }: { item: VaultItem; onDone: () => void }) 
 }
 
 export function VaultScreen({ store }: { store: DeckCheckStore }) {
-  const { state, addVaultItem, resistItem, fastForward, deleteVaultItem } = store;
+  const { state, addVaultItem, resistItem, fastForward, deleteVaultItem, refreshPrice } = store;
   const now = useNow(1000);
   const [addOpen, setAddOpen] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
@@ -68,6 +68,7 @@ export function VaultScreen({ store }: { store: DeckCheckStore }) {
 
   const resist = (item: VaultItem) => {
     resistItem(item.id);
+    void refreshPrice(item.id); // best-effort final price check, so history can show what you dodged
     setCelebrate(item);
     if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
   };

@@ -1,9 +1,33 @@
+import { useState } from 'react';
 import { FastForward, Hand, Lock, LockOpen, ShoppingBag, Trash2, Wind } from 'lucide-react';
 import type { VaultItem } from '../types/deckcheck';
-import { effectiveStatus } from '../utils/calc';
+import { effectiveStatus, priceDelta } from '../utils/calc';
 import { CATEGORY_META, GROUNDING_PROMPTS } from '../utils/constants';
 import { countdown, money, relativeTime } from '../utils/format';
 import { Card, TriggerChip } from './ui';
+
+function CardArt({ src, locked }: { src: string; locked: boolean }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return null;
+  return (
+    <div className="relative shrink-0">
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={() => setBad(true)}
+        className="h-[62px] w-11 rounded-md border border-slate-700 object-cover"
+      />
+      <span
+        className={`absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-900 ${
+          locked ? 'bg-amber-500 text-amber-950' : 'bg-emerald-500 text-emerald-950'
+        }`}
+      >
+        {locked ? <Lock size={12} /> : <LockOpen size={12} />}
+      </span>
+    </div>
+  );
+}
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
@@ -22,6 +46,7 @@ export function VaultCard({
   onFastForward: () => void;
   onDelete: () => void;
 }) {
+  const delta = priceDelta(item);
   const status = effectiveStatus(item, now);
   const locked = status === 'locked';
   const total = item.unlockAt - item.createdAt;
@@ -33,25 +58,50 @@ export function VaultCard({
     <Card className={`overflow-hidden ${locked ? '' : 'border-emerald-500/40'}`}>
       <div className="p-4">
         <div className="flex items-start gap-3">
-          <div
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-              locked ? 'bg-amber-500/10 text-amber-400' : 'bg-emerald-500/10 text-emerald-400'
-            }`}
-          >
-            {locked ? <Lock size={20} /> : <LockOpen size={20} />}
-          </div>
+          {item.imageUrl ? (
+            <CardArt src={item.imageUrl} locked={locked} />
+          ) : (
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                locked ? 'bg-amber-500/10 text-amber-400' : 'bg-emerald-500/10 text-emerald-400'
+              }`}
+            >
+              {locked ? <Lock size={20} /> : <LockOpen size={20} />}
+            </div>
+          )}
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-slate-100">{item.name}</p>
             <p className="truncate text-xs text-slate-400">
               {CATEGORY_META[item.category].short}
-              {item.game ? ` · ${item.game}` : ''} · added {relativeTime(item.createdAt, now)}
+              {item.setName ? ` · ${item.setName}` : item.game ? ` · ${item.game}` : ''} · added{' '}
+              {relativeTime(item.createdAt, now)}
             </p>
-            <div className="mt-1.5">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <TriggerChip trigger={item.trigger} />
+              {delta?.kind === 'down' && (
+                <span className="tabular inline-flex whitespace-nowrap rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-300">
+                  ↓ {money(delta.diff, true)} since vaulted
+                </span>
+              )}
+              {delta?.kind === 'up' && (
+                <span className="tabular inline-flex whitespace-nowrap rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-300">
+                  ↑ +{delta.pct}% while cooling down
+                </span>
+              )}
             </div>
           </div>
           <p className="tabular text-lg font-bold text-slate-100">{money(item.price)}</p>
         </div>
+
+        {item.tcgdexId && item.currentPrice !== undefined && (
+          <p className="tabular mt-2 text-xs text-slate-400">
+            Market {money(item.currentPrice, true)}
+            {item.initialPrice !== undefined && item.initialPrice !== item.currentPrice
+              ? ` (was ${money(item.initialPrice, true)})`
+              : ''}
+            {item.lastPriceCheckAt ? ` · checked ${relativeTime(item.lastPriceCheckAt, now)}` : ''}
+          </p>
+        )}
 
         {item.reason && (
           <p className="mt-3 border-l-2 border-slate-700 pl-3 text-sm italic text-slate-400">“{item.reason}”</p>

@@ -2,7 +2,7 @@ export const money = (n: number, cents = false): string =>
   new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    minimumFractionDigits: cents ? 2 : 0,
+    minimumFractionDigits: cents || !Number.isInteger(n) ? 2 : 0,
     maximumFractionDigits: cents ? 2 : Number.isInteger(n) ? 0 : 2,
   }).format(n);
 

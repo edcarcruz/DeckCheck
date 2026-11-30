@@ -82,6 +82,25 @@ const isTrigger = (v: unknown): v is TriggerTag => TRIGGERS.includes(v as Trigge
 const STATUSES: VaultStatus[] = ['locked', 'unlocked', 'resisted', 'purchased'];
 const isStatus = (v: unknown): v is VaultStatus => STATUSES.includes(v as VaultStatus);
 
+const KINDS = ['credit', 'correction', 'spent', 'refund', 'opening'] as const;
+
+/** Live-price fields are validated strictly: they come from imported files and synced devices. */
+const sanitizeMarket = (raw: Record<string, unknown>): Partial<VaultItem> => {
+  const id = typeof raw.tcgdexId === 'string' && /^[\w.\-]{1,40}$/.test(raw.tcgdexId) ? raw.tcgdexId : undefined;
+  if (!id) return {};
+  const price = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? roundMoney(v) : undefined);
+  return {
+    tcgdexId: id,
+    variant: typeof raw.variant === 'string' && /^[\w\-]{1,40}$/.test(raw.variant) ? raw.variant : undefined,
+    setName: typeof raw.setName === 'string' ? raw.setName.slice(0, 80) : undefined,
+    imageUrl:
+      typeof raw.imageUrl === 'string' && raw.imageUrl.startsWith('https://assets.tcgdex.net/') ? raw.imageUrl : undefined,
+    initialPrice: price(raw.initialPrice),
+    currentPrice: price(raw.currentPrice),
+    lastPriceCheckAt: typeof raw.lastPriceCheckAt === 'number' ? raw.lastPriceCheckAt : undefined,
+  };
+};
+
 const sanitizeVault = (raw: unknown): VaultItem | null => {
   if (!isObj(raw) || !isCategory(raw.category) || !isTrigger(raw.trigger) || !isStatus(raw.status)) {
     return null;
@@ -102,6 +121,7 @@ const sanitizeVault = (raw: unknown): VaultItem | null => {
     status: raw.status,
     resolvedAt: typeof raw.resolvedAt === 'number' ? raw.resolvedAt : undefined,
     updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : undefined,
+    ...sanitizeMarket(raw),
   };
 };
 
@@ -136,6 +156,7 @@ const sanitizeTradeIn = (raw: unknown): TradeInEntry | null => {
     note: str(raw.note, 'Trade-in'),
     amount: roundMoney(amount),
     createdAt: num(raw.createdAt, Date.now()),
+    kind: KINDS.find((k) => k === raw.kind),
   };
 };
 

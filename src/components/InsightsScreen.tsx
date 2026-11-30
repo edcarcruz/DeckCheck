@@ -5,6 +5,7 @@ import { byTrigger, isThisMonth } from '../utils/calc';
 import { TRIGGERS, TRIGGER_META } from '../utils/constants';
 import { money, monthLabel } from '../utils/format';
 import { CounterCheckSheet } from './CounterCheckSheet';
+import { MonthlyReport } from './MonthlyReport';
 import { Card, EmptyState, SectionTitle } from './ui';
 
 function Donut({ planned, impulse }: { planned: number; impulse: number }) {
@@ -48,6 +49,7 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
   const { state, summary } = store;
   const [scope, setScope] = useState<'month' | 'all'>('month');
   const [checkOpen, setCheckOpen] = useState(false);
+  const [view, setView] = useState<'overview' | 'report'>('overview');
 
   const expenses = useMemo(
     () => (scope === 'month' ? state.expenses.filter((e) => isThisMonth(e)) : state.expenses),
@@ -81,7 +83,8 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Mindset</h1>
+        <h1 className="text-2xl font-bold">{view === 'report' ? 'Wrapped' : 'Mindset'}</h1>
+        {view === 'overview' && (
         <div className="flex rounded-lg border border-slate-800 p-0.5 text-xs">
           {(['month', 'all'] as const).map((s) => (
             <button
@@ -93,8 +96,32 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
             </button>
           ))}
         </div>
+        )}
       </div>
 
+      <div className="mt-3 flex rounded-xl border border-slate-800 bg-slate-900 p-1 text-sm" role="tablist" aria-label="Insights view">
+        {([
+          ['overview', 'Overview'],
+          ['report', 'Monthly report'],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={view === id}
+            onClick={() => setView(id)}
+            className={`min-h-10 flex-1 rounded-lg font-medium transition ${
+              view === id ? 'bg-slate-800 text-emerald-300' : 'text-slate-400'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'report' ? (
+        <MonthlyReport state={state} />
+      ) : (
+      <>
       <Card className="mt-4 p-5">
         <div className="flex items-center gap-5">
           <div className="relative">
@@ -220,6 +247,9 @@ export function InsightsScreen({ store }: { store: DeckCheckStore }) {
           <span className="text-sm text-emerald-300/70">3 questions before you hand over your card.</span>
         </span>
       </button>
+
+      </>
+      )}
 
       <CounterCheckSheet open={checkOpen} onClose={() => setCheckOpen(false)} store={store} />
     </div>

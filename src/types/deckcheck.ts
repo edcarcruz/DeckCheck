@@ -19,6 +19,17 @@ export interface VaultItem {
   resolvedAt?: number;
   /** Last local edit (ms). Used to merge changes between synced devices. */
   updatedAt?: number;
+  /** Live market data, set when the item was picked from the TCGdex card search. */
+  tcgdexId?: string;
+  /** TCGplayer finish key, e.g. 'holofoil'. */
+  variant?: string;
+  setName?: string;
+  imageUrl?: string;
+  /** Market price (USD) when the item was vaulted. */
+  initialPrice?: number;
+  /** Latest market price (USD) seen while cooling down. */
+  currentPrice?: number;
+  lastPriceCheckAt?: number;
 }
 
 export interface ExpenseItem {
@@ -55,6 +66,8 @@ export interface TradeInEntry {
   /** Positive = credit added (sold/traded in), negative = manual correction. */
   amount: number;
   createdAt: number;
+  /** What the entry is, so reports can tell real sales from bookkeeping. */
+  kind?: 'credit' | 'correction' | 'spent' | 'refund' | 'opening';
 }
 
 export interface DeckCheckState {

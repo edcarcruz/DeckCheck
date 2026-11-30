@@ -207,7 +207,7 @@ export function SettingsScreen({
         )}
       </Card>
 
-      <SectionTitle>Backup</SectionTitle>
+      <SectionTitle>Export / Import Backup (.json)</SectionTitle>
       <Card className="divide-y divide-slate-800 overflow-hidden">
         <Row
           icon={<Download size={18} />}

@@ -58,6 +58,15 @@ export default function App() {
     };
   }, []);
 
+  // Quietly refresh market prices of vaulted cards on launch and whenever the app returns to the foreground.
+  const { refreshStalePrices } = store;
+  useEffect(() => {
+    void refreshStalePrices();
+    const onVisible = () => document.visibilityState === 'visible' && void refreshStalePrices();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [refreshStalePrices]);
+
   const unlocked = store.state.vault.filter((v) => v.status === 'unlocked').length;
 
   return (

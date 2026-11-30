@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BudgetConfig,
   Category,
@@ -13,6 +13,7 @@ import { roundMoney, todayISO, uid } from '../utils/format';
 import { createEmptyState, createSampleState, loadState, saveState } from '../utils/storage';
 import { normalizeBudget, percentsFromLimits, summarize } from '../utils/calc';
 import { fingerprint, mergeStates, stampChanges } from '../utils/sync';
+import { fetchCurrentPrice } from '../utils/tcgdex';
 
 export interface NewVaultInput {
   name: string;
@@ -22,7 +23,19 @@ export interface NewVaultInput {
   trigger: TriggerTag;
   reason: string;
   cooldownHours: number;
+  /** Set when the item was picked from the TCGdex card search. */
+  market?: {
+    tcgdexId: string;
+    variant: string;
+    setName: string;
+    imageUrl?: string;
+    /** USD market price at the time of vaulting. */
+    price: number;
+  };
 }
+
+export const PRICE_STALE_MS = 24 * HOUR_MS;
+const PRICE_RETRY_MS = 15 * 60 * 1000;
 
 export interface NewExpenseInput {
   name: string;
@@ -46,7 +59,7 @@ const applyPurchase = (
     budget: { ...state.budget, tradeInBalance: roundMoney(state.budget.tradeInBalance - credit) },
     tradeIns:
       credit > 0
-        ? [{ id: uid(), note: `Applied to ${input.name}`, amount: -credit, createdAt: Date.now() }, ...state.tradeIns]
+        ? [{ id: uid(), note: `Applied to ${input.name}`, amount: -credit, createdAt: Date.now(), kind: 'spent' as const }, ...state.tradeIns]
         : state.tradeIns,
   };
 };
@@ -110,6 +123,17 @@ export function useDeckCheckStore() {
       createdAt,
       unlockAt: createdAt + input.cooldownHours * HOUR_MS,
       status: 'locked',
+      ...(input.market
+        ? {
+            tcgdexId: input.market.tcgdexId,
+            variant: input.market.variant,
+            setName: input.market.setName || undefined,
+            imageUrl: input.market.imageUrl,
+            initialPrice: roundMoney(input.market.price),
+            currentPrice: roundMoney(input.market.price),
+            lastPriceCheckAt: createdAt,
+          }
+        : {}),
     };
     commit((s) => ({ ...s, vault: [item, ...s.vault] }));
   }, [commit]);
@@ -203,7 +227,7 @@ export function useDeckCheckStore() {
         budget: { ...s.budget, tradeInBalance: roundMoney(s.budget.tradeInBalance + refund) },
         tradeIns:
           refund > 0
-            ? [{ id: uid(), note: `Refund: removed ${exp.name}`, amount: refund, createdAt: Date.now() }, ...s.tradeIns]
+            ? [{ id: uid(), note: `Refund: removed ${exp.name}`, amount: refund, createdAt: Date.now(), kind: 'refund' as const }, ...s.tradeIns]
             : s.tradeIns,
       };
     });
@@ -291,7 +315,13 @@ export function useDeckCheckStore() {
         ...s,
         budget: { ...s.budget, tradeInBalance: nextBalance },
         tradeIns: [
-          { id: uid(), note: note.trim() || (applied > 0 ? 'Trade-in credit' : 'Correction'), amount: applied, createdAt: Date.now() },
+          {
+            id: uid(),
+            note: note.trim() || (applied > 0 ? 'Trade-in credit' : 'Correction'),
+            amount: applied,
+            createdAt: Date.now(),
+            kind: applied > 0 ? ('credit' as const) : ('correction' as const),
+          },
           ...s.tradeIns,
         ],
       };
@@ -326,6 +356,45 @@ export function useDeckCheckStore() {
       };
     });
   }, [commit]);
+
+  /* ---------------- Live prices (TCGdex) ---------------- */
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const lastAttempt = useRef(new Map<string, number>());
+
+  /** Re-checks one vaulted card's market price. Silent on failure (offline, rate limit, card removed). */
+  const refreshPrice = useCallback(async (id: string): Promise<void> => {
+    const item = stateRef.current.vault.find((v) => v.id === id);
+    if (!item?.tcgdexId) return;
+    lastAttempt.current.set(id, Date.now());
+    try {
+      const price = await fetchCurrentPrice(item.tcgdexId, item.variant);
+      if (price === null) return;
+      // Not a user edit, so this deliberately isn't stamped: it must never overrule a decision made on another device.
+      setState((s) => ({
+        ...s,
+        vault: s.vault.map((v) =>
+          v.id === id ? { ...v, currentPrice: price, lastPriceCheckAt: Date.now() } : v,
+        ),
+      }));
+    } catch {
+      /* try again next time */
+    }
+  }, []);
+
+  /** Refreshes active vault cards whose last price check is over 24 hours old. */
+  const refreshStalePrices = useCallback(async (): Promise<void> => {
+    const now = Date.now();
+    const due = stateRef.current.vault.filter(
+      (v) =>
+        (v.status === 'locked' || v.status === 'unlocked') &&
+        v.tcgdexId &&
+        now - (v.lastPriceCheckAt ?? 0) > PRICE_STALE_MS &&
+        now - (lastAttempt.current.get(v.id) ?? 0) > PRICE_RETRY_MS,
+    );
+    for (const v of due) await refreshPrice(v.id);
+  }, [refreshPrice]);
 
   const resetAll = useCallback(() => commit(() => createEmptyState()), [commit]);
   const replaceState = useCallback((next: DeckCheckState) => commit(() => next), [commit]);
@@ -376,6 +445,8 @@ export function useDeckCheckStore() {
     replaceState,
     applyRemote,
     dropLocalSamples,
+    refreshPrice,
+    refreshStalePrices,
   };
 }
 

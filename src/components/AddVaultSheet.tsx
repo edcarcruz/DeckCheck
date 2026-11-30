@@ -1,5 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Lock, Timer } from 'lucide-react';
+import type { CardDetail, VariantPrice } from '../utils/tcgdex';
+import { pickVariant } from '../utils/tcgdex';
+import { CardSearch, type PickedCard } from './CardSearch';
 import type { Category, TriggerTag } from '../types/deckcheck';
 import type { NewVaultInput } from '../hooks/useDeckCheckStore';
 import {
@@ -16,6 +19,9 @@ export interface VaultPrefill {
   category?: Category;
   trigger?: TriggerTag;
 }
+
+const GAME_CHIPS = ['Pokémon TCG', 'Magic: The Gathering', 'Yu-Gi-Oh!', 'Lorcana'];
+const isPokemon = (g: string) => /pok[eé]mon/i.test(g);
 
 export function AddVaultSheet({
   open,
@@ -35,6 +41,7 @@ export function AddVaultSheet({
   const [trigger, setTrigger] = useState<TriggerTag | null>(null);
   const [reason, setReason] = useState('');
   const [extended, setExtended] = useState(false);
+  const [picked, setPicked] = useState<PickedCard | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -45,6 +52,7 @@ export function AddVaultSheet({
     setTrigger(prefill?.trigger ?? null);
     setReason('');
     setExtended(false);
+    setPicked(null);
   }, [open, prefill]);
 
   const priceNum = parseMoney(price);
@@ -52,10 +60,40 @@ export function AddVaultSheet({
   const hours = highCost && extended ? COOLDOWN_EXTENDED_HOURS : COOLDOWN_DEFAULT_HOURS;
   const valid = name.trim().length > 0 && priceNum > 0 && trigger !== null && reason.trim().length >= 3;
 
+  const pokemon = isPokemon(game);
+
+  const pickCard = (card: CardDetail) => {
+    const variant = pickVariant(card.variants) ?? null;
+    setPicked({ card, variant });
+    setName(card.name);
+    setCategory('singles');
+    if (variant) setPrice(String(variant.price));
+  };
+
+  const pickVariantPrice = (variant: VariantPrice) => {
+    setPicked((p) => (p ? { ...p, variant } : p));
+    setPrice(String(variant.price));
+  };
+
+  const changeGame = (g: string) => {
+    setGame(g);
+    if (!isPokemon(g)) setPicked(null);
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid || !trigger) return;
-    onSubmit({ name, game, price: priceNum, category, trigger, reason, cooldownHours: hours });
+    const market =
+      pokemon && picked?.variant
+        ? {
+            tcgdexId: picked.card.id,
+            variant: picked.variant.key,
+            setName: picked.card.setName,
+            imageUrl: picked.card.imageUrl,
+            price: picked.variant.price,
+          }
+        : undefined;
+    onSubmit({ name, game, price: priceNum, category, trigger, reason, cooldownHours: hours, market });
     onClose();
   };
 
@@ -65,6 +103,40 @@ export function AddVaultSheet({
         <p className="mb-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-3.5 py-3 text-sm text-amber-200/90">
           Don’t buy it yet. Lock it in the vault, walk away, and decide with a cooler head.
         </p>
+        <Field label="Game">
+          <input
+            className={inputClass}
+            placeholder="Pokémon TCG, MTG, Lorcana…"
+            value={game}
+            onChange={(e) => changeGame(e.target.value)}
+            maxLength={40}
+            autoComplete="off"
+          />
+        </Field>
+        <div className="-mt-2 mb-4 flex flex-wrap gap-2" role="group" aria-label="Popular games">
+          {GAME_CHIPS.map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => changeGame(g)}
+              className={`min-h-9 rounded-full border px-3 text-xs font-medium transition ${
+                game === g
+                  ? 'border-emerald-500 bg-emerald-500/10 text-emerald-300'
+                  : 'border-slate-700 text-slate-300 hover:border-slate-600'
+              }`}
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+        {pokemon && (
+          <CardSearch
+            picked={picked}
+            onPick={pickCard}
+            onVariant={pickVariantPrice}
+            onClear={() => setPicked(null)}
+          />
+        )}
         <Field label="What is it?">
           <input
             className={inputClass}
@@ -72,23 +144,11 @@ export function AddVaultSheet({
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
-            autoFocus
           />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Price">
-            <MoneyInput value={price} onChange={setPrice} />
-          </Field>
-          <Field label="Game (optional)">
-            <input
-              className={inputClass}
-              placeholder="MTG, Lorcana…"
-              value={game}
-              onChange={(e) => setGame(e.target.value)}
-              maxLength={40}
-            />
-          </Field>
-        </div>
+        <Field label="Your price" hint={picked?.variant ? 'Filled from the market price — change it if your deal differs.' : undefined}>
+          <MoneyInput value={price} onChange={setPrice} />
+        </Field>
         <Field label="Category" group>
           <CategoryPicker value={category} onChange={setCategory} />
         </Field>

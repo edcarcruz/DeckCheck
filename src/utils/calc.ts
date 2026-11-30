@@ -103,3 +103,15 @@ export const normalizeBudget = (b: BudgetConfig): BudgetConfig => {
   const categoryPercents = b.categoryPercents ?? percentsFromLimits(b.monthlyLimit, b.categoryLimits);
   return { ...b, categoryPercents, categoryLimits: limitsFromPercents(b.monthlyLimit, categoryPercents) };
 };
+
+export type PriceDelta = { kind: 'down'; diff: number } | { kind: 'up'; pct: number };
+
+/** Price movement since a card was vaulted. Only meaningful moves are reported (any drop, or a rise over 15%). */
+export const priceDelta = (v: Pick<VaultItem, 'initialPrice' | 'currentPrice'>): PriceDelta | null => {
+  const { initialPrice: a, currentPrice: b } = v;
+  if (a === undefined || b === undefined || a <= 0) return null;
+  const diff = roundMoney(a - b);
+  if (diff >= 0.01) return { kind: 'down', diff };
+  const pct = Math.round(((b - a) / a) * 100);
+  return pct > 15 ? { kind: 'up', pct } : null;
+};
