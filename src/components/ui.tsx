@@ -246,11 +246,14 @@ export function InlineMoneyEdit({
   onSave,
   className = '',
   label,
+  unit = '$',
 }: {
   value: number;
   onSave: (n: number) => void;
   className?: string;
   label: string;
+  /** '$' shows currency; '%' shows a percentage. */
+  unit?: '$' | '%';
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(value));
@@ -276,14 +279,14 @@ export function InlineMoneyEdit({
         aria-label={`Edit ${label}`}
         className={`group inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 hover:bg-slate-800 ${className}`}
       >
-        <span className="tabular">{money(value)}</span>
+        <span className="tabular">{unit === '%' ? `${value}%` : money(value)}</span>
         <Pencil size={13} className="text-slate-500 group-hover:text-slate-300" />
       </button>
     );
   }
   return (
     <span className="inline-flex items-center gap-1">
-      <span className="text-slate-500">$</span>
+      {unit === '$' && <span className="text-slate-500">$</span>}
       <input
         ref={ref}
         inputMode="decimal"
@@ -297,6 +300,7 @@ export function InlineMoneyEdit({
         onBlur={commit}
         className="tabular w-20 rounded-lg border border-emerald-500 bg-slate-950 px-2 py-1 text-right text-sm focus:outline-none"
       />
+      {unit === '%' && <span className="text-slate-500">%</span>}
       <button
         type="button"
         onMouseDown={(e) => e.preventDefault()}

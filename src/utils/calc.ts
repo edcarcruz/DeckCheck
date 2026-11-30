@@ -1,4 +1,4 @@
-import type { Category, DeckCheckState, ExpenseItem, TriggerTag, VaultItem } from '../types/deckcheck';
+import type { BudgetConfig, Category, DeckCheckState, ExpenseItem, TriggerTag, VaultItem } from '../types/deckcheck';
 import { CATEGORIES, TRIGGERS } from './constants';
 import { monthKey, roundMoney } from './format';
 
@@ -76,4 +76,30 @@ export const HEALTH_TEXT: Record<HealthTier, string> = {
   good: 'text-emerald-400',
   warn: 'text-amber-400',
   danger: 'text-rose-400',
+};
+
+/** Dollar limits from percentages of the monthly limit. */
+export const limitsFromPercents = (
+  monthlyLimit: number,
+  percents: Record<Category, number>,
+): Record<Category, number> =>
+  Object.fromEntries(CATEGORIES.map((c) => [c, roundMoney((monthlyLimit * percents[c]) / 100)])) as Record<
+    Category,
+    number
+  >;
+
+/** Percentages (whole numbers) that current dollar limits represent of the monthly limit. */
+export const percentsFromLimits = (
+  monthlyLimit: number,
+  limits: Record<Category, number>,
+): Record<Category, number> =>
+  Object.fromEntries(
+    CATEGORIES.map((c) => [c, monthlyLimit > 0 ? Math.round((limits[c] / monthlyLimit) * 100) : 0]),
+  ) as Record<Category, number>;
+
+/** Returns a budget whose `categoryLimits` are consistent with its mode and percentages. */
+export const normalizeBudget = (b: BudgetConfig): BudgetConfig => {
+  if (b.limitMode !== 'percent') return { ...b, limitMode: 'amount' };
+  const categoryPercents = b.categoryPercents ?? percentsFromLimits(b.monthlyLimit, b.categoryLimits);
+  return { ...b, categoryPercents, categoryLimits: limitsFromPercents(b.monthlyLimit, categoryPercents) };
 };

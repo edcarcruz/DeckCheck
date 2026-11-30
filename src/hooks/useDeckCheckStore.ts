@@ -4,13 +4,14 @@ import type {
   Category,
   DeckCheckState,
   ExpenseItem,
+  LimitMode,
   TriggerTag,
   VaultItem,
 } from '../types/deckcheck';
 import { HOUR_MS } from '../utils/constants';
 import { roundMoney, todayISO, uid } from '../utils/format';
 import { createEmptyState, createSampleState, loadState, saveState } from '../utils/storage';
-import { summarize } from '../utils/calc';
+import { normalizeBudget, percentsFromLimits, summarize } from '../utils/calc';
 
 export interface NewVaultInput {
   name: string;
@@ -205,14 +206,70 @@ export function useDeckCheckStore() {
   /* ---------------- Budget ---------------- */
 
   const setMonthlyLimit = useCallback((monthlyLimit: number) => {
-    setState((s) => ({ ...s, budget: { ...s.budget, monthlyLimit: roundMoney(Math.max(0, monthlyLimit)) } }));
+    setState((s) => ({
+      ...s,
+      budget: normalizeBudget({ ...s.budget, monthlyLimit: roundMoney(Math.max(0, monthlyLimit)) }),
+    }));
   }, []);
+
+  /** Sets one bucket's share of the monthly limit (percent mode). */
+  const setCategoryPercent = useCallback((category: Category, value: number) => {
+    setState((s) => {
+      const base = s.budget.categoryPercents ?? percentsFromLimits(s.budget.monthlyLimit, s.budget.categoryLimits);
+      const pct = Math.round(Math.min(100, Math.max(0, value)) * 10) / 10;
+      return {
+        ...s,
+        budget: normalizeBudget({ ...s.budget, limitMode: 'percent', categoryPercents: { ...base, [category]: pct } }),
+      };
+    });
+  }, []);
+
+  /** Switches between dollar and percentage limits, converting the current values so nothing jumps. */
+  const setLimitMode = useCallback((mode: LimitMode) => {
+    setState((s) => {
+      if ((s.budget.limitMode ?? 'amount') === mode) return s;
+      if (mode === 'percent') {
+        return {
+          ...s,
+          budget: normalizeBudget({
+            ...s.budget,
+            limitMode: 'percent',
+            categoryPercents: percentsFromLimits(s.budget.monthlyLimit, s.budget.categoryLimits),
+          }),
+        };
+      }
+      return { ...s, budget: { ...s.budget, limitMode: 'amount' } };
+    });
+  }, []);
+
+  /** Saves the whole limits panel in one step. */
+  const saveLimits = useCallback(
+    (input: {
+      monthlyLimit: number;
+      limitMode: LimitMode;
+      categoryLimits: Record<Category, number>;
+      categoryPercents: Record<Category, number>;
+    }) => {
+      setState((s) => ({
+        ...s,
+        budget: normalizeBudget({
+          ...s.budget,
+          monthlyLimit: roundMoney(Math.max(0, input.monthlyLimit)),
+          limitMode: input.limitMode,
+          categoryLimits: input.categoryLimits,
+          categoryPercents: input.limitMode === 'percent' ? input.categoryPercents : s.budget.categoryPercents,
+        }),
+      }));
+    },
+    [],
+  );
 
   const setCategoryLimit = useCallback((category: Category, value: number) => {
     setState((s) => ({
       ...s,
       budget: {
         ...s.budget,
+        limitMode: 'amount',
         categoryLimits: { ...s.budget.categoryLimits, [category]: roundMoney(Math.max(0, value)) },
       },
     }));
@@ -279,6 +336,9 @@ export function useDeckCheckStore() {
     deleteExpense,
     setMonthlyLimit,
     setCategoryLimit,
+    setCategoryPercent,
+    setLimitMode,
+    saveLimits,
     adjustTradeIn,
     updateBudget,
     clearSampleData,

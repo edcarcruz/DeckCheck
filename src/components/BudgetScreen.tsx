@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { CalendarDays, Layers, Package, Plus, Receipt, Sparkles, Trash2, Wallet } from 'lucide-react';
+import { CalendarDays, Layers, Package, Plus, Receipt, SlidersHorizontal, Sparkles, Trash2, Wallet } from 'lucide-react';
 import type { Category } from '../types/deckcheck';
 import type { DeckCheckStore } from '../hooks/useDeckCheckStore';
-import { HEALTH_FILL, HEALTH_TEXT, cashPortion, healthTier, isThisMonth } from '../utils/calc';
+import { HEALTH_FILL, HEALTH_TEXT, cashPortion, healthTier, isThisMonth, percentsFromLimits } from '../utils/calc';
 import { CATEGORIES, CATEGORY_META } from '../utils/constants';
 import { money, shortDate } from '../utils/format';
 import { AddExpenseSheet } from './AddExpenseSheet';
 import { AddVaultSheet, type VaultPrefill } from './AddVaultSheet';
 import { Dashboard } from './Dashboard';
+import { LimitsSheet } from './LimitsSheet';
 import { Card, EmptyState, InlineMoneyEdit, SectionTitle, TriggerChip } from './ui';
 
 const CATEGORY_ICON: Record<Category, typeof Layers> = {
@@ -17,7 +18,11 @@ const CATEGORY_ICON: Record<Category, typeof Layers> = {
 };
 
 export function BudgetScreen({ store }: { store: DeckCheckStore }) {
-  const { state, summary, setMonthlyLimit, setCategoryLimit, deleteExpense } = store;
+  const { state, summary, setMonthlyLimit, setCategoryLimit, setCategoryPercent, setLimitMode, deleteExpense } = store;
+  const [limitsOpen, setLimitsOpen] = useState(false);
+  const percentMode = state.budget.limitMode === 'percent';
+  const percents = state.budget.categoryPercents ?? percentsFromLimits(state.budget.monthlyLimit, state.budget.categoryLimits);
+  const pctTotal = Math.round(CATEGORIES.reduce((s, c) => s + percents[c], 0) * 10) / 10;
   const [logOpen, setLogOpen] = useState(false);
   const [logCategory, setLogCategory] = useState<Category>('singles');
   const [vaultPrefill, setVaultPrefill] = useState<VaultPrefill | null>(null);
@@ -56,7 +61,39 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
             className="text-lg font-semibold"
           />
         </div>
-        {mismatch && (
+        <div className="mt-3 flex items-center gap-2">
+          <div className="flex flex-1 rounded-xl border border-slate-800 bg-slate-950 p-1 text-sm" role="radiogroup" aria-label="Bucket limit type">
+            {([
+              ['amount', '$ amounts'],
+              ['percent', '% of monthly'],
+            ] as const).map(([m, label]) => (
+              <button
+                key={m}
+                role="radio"
+                aria-checked={(state.budget.limitMode ?? 'amount') === m}
+                onClick={() => setLimitMode(m)}
+                className={`min-h-10 flex-1 rounded-lg font-medium transition ${
+                  (state.budget.limitMode ?? 'amount') === m ? 'bg-slate-800 text-emerald-300' : 'text-slate-500'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setLimitsOpen(true)}
+            className="flex min-h-12 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm font-medium text-slate-100 hover:bg-slate-700"
+          >
+            <SlidersHorizontal size={16} /> Edit
+          </button>
+        </div>
+        {percentMode && pctTotal !== 100 && (
+          <p className={`mt-2 rounded-lg bg-slate-950 px-3 py-2 text-xs ${pctTotal > 100 ? 'text-rose-300' : 'text-amber-300'}`}>
+            Buckets add up to {pctTotal}% of your monthly limit
+            {pctTotal < 100 ? ` — ${Math.round((100 - pctTotal) * 10) / 10}% unassigned.` : '.'}
+          </p>
+        )}
+        {!percentMode && mismatch && (
           <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2 text-xs text-slate-400">
             <span>
               Category limits add up to <span className="tabular text-slate-200">{money(catTotal)}</span>.
@@ -110,12 +147,25 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
                 </span>
                 <span className="flex items-center text-xs text-slate-500">
                   limit
-                  <InlineMoneyEdit
-                    value={limit}
-                    onSave={(n) => setCategoryLimit(c, n)}
-                    label={`${CATEGORY_META[c].short} limit`}
-                    className="text-sm text-slate-300"
-                  />
+                  {percentMode ? (
+                    <>
+                      <InlineMoneyEdit
+                        value={percents[c]}
+                        onSave={(n) => setCategoryPercent(c, n)}
+                        label={`${CATEGORY_META[c].short} percent of monthly`}
+                        className="text-sm text-slate-300"
+                        unit="%"
+                      />
+                      <span className="tabular">= {money(limit)}</span>
+                    </>
+                  ) : (
+                    <InlineMoneyEdit
+                      value={limit}
+                      onSave={(n) => setCategoryLimit(c, n)}
+                      label={`${CATEGORY_META[c].short} limit`}
+                      className="text-sm text-slate-300"
+                    />
+                  )}
                 </span>
               </div>
             </Card>
@@ -193,6 +243,7 @@ export function BudgetScreen({ store }: { store: DeckCheckStore }) {
         </ul>
       )}
 
+      <LimitsSheet open={limitsOpen} onClose={() => setLimitsOpen(false)} store={store} />
       <AddExpenseSheet
         open={logOpen}
         onClose={() => setLogOpen(false)}

@@ -10,11 +10,13 @@ import type {
 } from '../types/deckcheck';
 import { CATEGORIES, COOLDOWN_DEFAULT_HOURS, HOUR_MS, STORAGE_KEY, TRIGGERS } from './constants';
 import { roundMoney, uid } from './format';
+import { normalizeBudget } from './calc';
 
 export const DEFAULT_BUDGET: BudgetConfig = {
   monthlyLimit: 200,
   categoryLimits: { singles: 100, sealed: 60, events: 40 },
   tradeInBalance: 0,
+  limitMode: 'amount',
 };
 
 export const createSampleState = (now = Date.now()): DeckCheckState => {
@@ -145,7 +147,9 @@ export const parseState = (raw: unknown): DeckCheckState => {
   }
   const b = data.budget;
   const limits = isObj(b.categoryLimits) ? b.categoryLimits : {};
-  return {
+  const pcts = isObj(b.categoryPercents) ? b.categoryPercents : null;
+  const pct = (v: unknown) => Math.min(100, Math.max(0, num(v)));
+  const state: DeckCheckState = {
     version: 1,
     vault: data.vault.map(sanitizeVault).filter((v): v is VaultItem => v !== null),
     expenses: data.expenses.map(sanitizeExpense).filter((e): e is ExpenseItem => e !== null),
@@ -157,6 +161,10 @@ export const parseState = (raw: unknown): DeckCheckState => {
         events: Math.max(0, num(limits.events, DEFAULT_BUDGET.categoryLimits.events)),
       },
       tradeInBalance: roundMoney(Math.max(0, num(b.tradeInBalance))),
+      limitMode: b.limitMode === 'percent' ? 'percent' : 'amount',
+      categoryPercents: pcts
+        ? { singles: pct(pcts.singles), sealed: pct(pcts.sealed), events: pct(pcts.events) }
+        : undefined,
     },
     tradeIns: Array.isArray(data.tradeIns)
       ? data.tradeIns.map(sanitizeTradeIn).filter((t): t is TradeInEntry => t !== null)
@@ -165,6 +173,7 @@ export const parseState = (raw: unknown): DeckCheckState => {
       ? data.sampleIds.filter((s): s is string => typeof s === 'string')
       : [],
   };
+  return { ...state, budget: normalizeBudget(state.budget) };
 };
 
 export const loadState = (): DeckCheckState => {

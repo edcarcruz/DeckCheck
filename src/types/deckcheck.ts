@@ -32,10 +32,17 @@ export interface ExpenseItem {
   creditUsed?: number;
 }
 
+/** How category limits are set: fixed dollar amounts, or a percentage of the monthly limit. */
+export type LimitMode = 'amount' | 'percent';
+
 export interface BudgetConfig {
   monthlyLimit: number;
+  /** Effective dollar limit per bucket (derived from `categoryPercents` in percent mode). */
   categoryLimits: Record<Category, number>;
   tradeInBalance: number;
+  limitMode?: LimitMode;
+  /** Share of `monthlyLimit` per bucket, 0–100. Used when `limitMode` is 'percent'. */
+  categoryPercents?: Record<Category, number>;
 }
 
 export interface TradeInEntry {
