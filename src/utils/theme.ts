@@ -48,7 +48,7 @@ export const THEMES: ThemeMeta[] = [
   },
 ];
 
-export const DEFAULT_THEME: ThemeId = 'midnight';
+export const DEFAULT_THEME: ThemeId = 'holo';
 const THEME_KEY = 'deckcheck_v1_theme';
 
 const isTheme = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
