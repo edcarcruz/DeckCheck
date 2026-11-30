@@ -14,7 +14,7 @@ function Donut({ planned, impulse }: { planned: number; impulse: number }) {
   const impulseFrac = total > 0 ? impulse / total : 0;
   return (
     <svg viewBox="0 0 100 100" className="h-32 w-32 -rotate-90" role="img" aria-label="Planned versus impulse split">
-      <circle cx="50" cy="50" r={r} fill="none" stroke="#1e293b" strokeWidth="12" />
+      <circle cx="50" cy="50" r={r} fill="none" strokeWidth="12" className="stroke-slate-800" />
       {total > 0 && (
         <>
           <circle

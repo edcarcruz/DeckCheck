@@ -163,7 +163,7 @@ export function SettingsScreen({
               >
                 <span
                   className="mb-2 flex h-12 items-end justify-between rounded-lg p-1.5"
-                  style={{ background: t.bg, border: '1px solid rgba(255,255,255,0.08)' }}
+                  style={{ background: t.bg, border: '1px solid rgba(128,128,160,0.35)' }}
                 >
                   <span className="h-6 w-9 rounded" style={{ background: t.card }} />
                   <span className="h-2 w-10 rounded-full" style={{ background: t.foil }} />

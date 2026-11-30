@@ -99,7 +99,7 @@ export function AddExpenseSheet({
           <Field label="Date">
             <input
               type="date"
-              className={`${inputClass} [color-scheme:dark]`}
+              className={inputClass}
               value={date}
               max={todayISO()}
               onChange={(e) => setDate(e.target.value)}

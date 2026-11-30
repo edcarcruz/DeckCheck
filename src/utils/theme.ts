@@ -1,5 +1,8 @@
 /** Color themes. The palettes themselves live in index.css as `[data-theme]` blocks. */
-export type ThemeId = 'classic' | 'midnight' | 'gold' | 'holo';
+export type ThemeId = 'auto' | 'light' | 'classic' | 'midnight' | 'gold' | 'holo';
+
+/** A theme that is actually painted ("auto" resolves to one of these). */
+export type ResolvedThemeId = Exclude<ThemeId, 'auto'>;
 
 export interface ThemeMeta {
   id: ThemeId;
@@ -14,6 +17,22 @@ export interface ThemeMeta {
 }
 
 export const THEMES: ThemeMeta[] = [
+  {
+    id: 'auto',
+    name: 'Automatic',
+    blurb: 'Light or dark to match your phone’s setting.',
+    bg: 'linear-gradient(90deg,#f5f3fb 50%,#0d0818 50%)',
+    card: 'linear-gradient(90deg,#ffffff 50%,#17102a 50%)',
+    foil: 'linear-gradient(135deg,#7c3aed,#f472b6,#fbbf24)',
+  },
+  {
+    id: 'light',
+    name: 'Light',
+    blurb: 'Bright and crisp for daylight and busy store lighting.',
+    bg: '#f5f3fb',
+    card: '#ffffff',
+    foil: 'linear-gradient(135deg,#059669,#0284c7,#7c3aed)',
+  },
   {
     id: 'classic',
     name: 'Classic Slate',
@@ -62,10 +81,32 @@ export const loadTheme = (): ThemeId => {
   }
 };
 
+const SYSTEM_DARK: ResolvedThemeId = 'holo';
+const lightQuery = (): MediaQueryList | null =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: light)')
+    : null;
+
+/** Resolves "auto" using the device's light/dark preference. */
+export const resolveTheme = (id: ThemeId): ResolvedThemeId =>
+  id === 'auto' ? (lightQuery()?.matches ? 'light' : SYSTEM_DARK) : id;
+
+let current: ThemeId = DEFAULT_THEME;
+let watching = false;
+
 export const applyTheme = (id: ThemeId): void => {
-  document.documentElement.dataset.theme = id;
-  const meta = THEMES.find((t) => t.id === id);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', meta?.bg ?? '#020617');
+  current = id;
+  const resolved = resolveTheme(id);
+  document.documentElement.dataset.theme = resolved;
+  const solid = THEMES.find((t) => t.id === resolved)?.bg ?? '#020617';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', solid);
+  // Follow the phone's setting live while "Automatic" is selected.
+  if (!watching) {
+    watching = true;
+    lightQuery()?.addEventListener('change', () => {
+      if (current === 'auto') applyTheme('auto');
+    });
+  }
 };
 
 export const saveTheme = (id: ThemeId): void => {

@@ -67,6 +67,37 @@
   --glow: rgba(244, 114, 182, 0.16);
 }
 
+/* Light: the slate scale is inverted (950 = page, 900 = cards, 100 = text) and the
+ * bright "-200/-300/-400" accent shades are darkened so accent text stays readable. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-slate-950: #f5f3fb;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e6e2f1;
+  --color-slate-700: #cfc8e2;
+  --color-slate-600: #a69dc2;
+  --color-slate-500: #6f6690;
+  --color-slate-400: #544b78;
+  --color-slate-300: #3d3560;
+  --color-slate-200: #2b2447;
+  --color-slate-100: #1b1632;
+  --color-slate-50: #0e0a20;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #065f46;
+  --color-emerald-400: #047857;
+  --color-amber-200: #78350f;
+  --color-amber-300: #92400e;
+  --color-amber-400: #b45309;
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-sky-200: #075985;
+  --color-sky-300: #075985;
+  --color-sky-400: #0369a1;
+  --foil: linear-gradient(135deg, #059669, #0284c7, #7c3aed);
+  --glow: rgba(124, 58, 237, 0.09);
+}
+
 body {
   @apply bg-slate-950 text-slate-100 antialiased;
   background-image: radial-gradient(120% 60% at 50% -10%, var(--glow), transparent 70%);
@@ -102,6 +133,12 @@ body {
 .confetti-bit { animation: confetti 1.1s ease-out forwards; }
 
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Softer, lighter-weight shadows on the light theme. */
+:root[data-theme='light'] .sleeve {
+  background-image: none;
+  box-shadow: 0 1px 2px rgba(40, 30, 80, 0.08), 0 6px 18px rgba(40, 30, 80, 0.06);
+}
 
 /* ---------- Foil / rare-card accents ---------- */
 .foil-frame { background: var(--foil); }
