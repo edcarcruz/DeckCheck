@@ -8,7 +8,11 @@
     "build": "tsc -b && tsc -p worker/tsconfig.json && vite build",
     "preview": "vite preview",
     "dev:full": "vite build && wrangler dev",
-    "deploy": "vite build && wrangler deploy"
+    "deploy": "vite build && wrangler deploy",
+    "typecheck": "tsc -b && tsc -p worker/tsconfig.json --noEmit && tsc -p tests/tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:all": "npm run typecheck && npm test && npm run test:e2e"
   },
   "dependencies": {
     "jsqr": "^1.4.0",
@@ -19,7 +23,9 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261129.1",
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.1.8",
+    "@types/node": "^22.20.7",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.5.0",
@@ -27,6 +33,7 @@
     "typescript": "^5.6.3",
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^1.0.0",
+    "vitest": "^3.2.7",
     "wrangler": "^4.169.1"
   },
   "license": "MIT"
