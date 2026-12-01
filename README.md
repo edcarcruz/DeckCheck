@@ -63,6 +63,7 @@ DeckCheck is deliberately light on dependencies. The browser bundle ships **four
 | `typescript` | 5.6 | Strict typing across the app and the Worker |
 | `vite` (+ `@vitejs/plugin-react`) | 6.3 | Dev server and production bundler |
 | `vite-plugin-pwa` | 1.0 | Web app manifest and a Workbox-generated service worker for installability and offline use |
+| `vitest` / `@playwright/test` | 3.2 / 1.63 | Unit tests and browser end-to-end tests (see [Testing](#testing)) |
 
 ### Edge hosting and sync
 
@@ -167,12 +168,31 @@ A 48-hour feature is hard to evaluate in a five-minute review. Every locked card
 
 ## Roadmap
 
-- Commit the Playwright end-to-end and unit suites used during development.
 - Cover more games for live pricing.
 - Optional end-to-end encryption of synced data.
 - Multi-month trend views.
 
 ---
+
+## Testing
+
+Two suites run against the real code with no network access needed. TCGdex is replaced by saved real API responses (`tests/fixtures/`).
+
+| Suite | Tests | What it covers |
+|---|---|---|
+| **Unit** (Vitest) | 125 | Pure logic: sync merging (offline edits, deletions, credit), backup and sync-payload validation, budget math and health thresholds, TCGdex parsing and spike detection, keyword-search interpretation and fallbacks (with a stubbed network), the monthly report, and sync-code extraction from scanned QR codes |
+| **End-to-end** (Playwright) | 58 | The built app on the Cloudflare Workers runtime: cooldown vault and the +48h demo, market search and price badges, budget buckets, the monthly report and share-card PNG, the welcome tour, themes, **two-device sync against the real Worker and Durable Object**, and the QR scanner using a simulated camera |
+
+```bash
+npm test            # unit tests (about a second)
+npm run test:e2e    # builds the app, starts it on the Workers runtime, runs the browser tests (about 30 seconds)
+npm run typecheck   # app, Worker and test code
+npm run test:all    # everything
+```
+
+The end-to-end tests need a Chromium for Playwright (`npx playwright install chromium`). GitHub Actions runs the type checks and both suites on every pull request and push to `main` (`.github/workflows/ci.yml`).
+
+The tests were checked by deliberately breaking the code in key places (budget thresholds, the spike threshold, sync deletions, QR parsing, the report's month filter, import validation, the demo fast-forward, theme memory and camera release) and confirming that each break fails a test.
 
 ## Local development and deployment
 
@@ -198,6 +218,7 @@ Other useful commands:
 ```bash
 npm run build     # type-check the app and the Worker, then build the PWA
 npm run preview   # serve the production build (good for testing install and offline)
+npm test          # unit tests; see Testing above for the browser suite
 ```
 
 **Deployment notes**
