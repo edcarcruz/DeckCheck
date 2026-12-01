@@ -221,7 +221,8 @@ const STEPS: Step[] = [
             <span className="inline-flex items-center gap-1 text-slate-100">
               <Cloud size={14} /> Sync
             </span>{' '}
-            your phone and tablet with a private code, in Settings. Back up to a file there too.
+            your phone and tablet with a private code, in Settings. Type it in or just scan the QR code with the in-app
+            camera. Back up to a file there too.
           </Bullet>
           <Bullet>You can replay this tour any time from Settings.</Bullet>
         </ul>

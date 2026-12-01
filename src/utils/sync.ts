@@ -159,6 +159,18 @@ export const normalizeCode = (raw: string): string =>
 
 export const isValidCode = (code: string): boolean => CODE_PATTERN.test(code);
 
+/**
+ * Pulls a sync code out of scanned QR text: either a join link (`…/#sync=CODE`) or a bare code. Anything else
+ * (a website, a Wi-Fi code, a random sentence) returns null so stray QR codes are never mistaken for a code.
+ */
+export const extractSyncCode = (text: string): string | null => {
+  const t = text.trim();
+  const fromLink = t.match(/[#&?]sync=([A-Za-z0-9-]+)/);
+  if (!fromLink && !/^[A-Za-z0-9\- ]+$/.test(t)) return null;
+  const code = normalizeCode(fromLink ? fromLink[1] : t);
+  return isValidCode(code) ? code : null;
+};
+
 export const formatCode = (code: string): string => code.match(/.{1,4}/g)?.join('-') ?? code;
 
 /** Random sync code (~99 bits). Uses rejection sampling so every character is equally likely. */

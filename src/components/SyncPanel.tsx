@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Check, Cloud, CloudOff, Copy, Link2, LogOut, QrCode as QrIcon, RefreshCw, Smartphone } from 'lucide-react';
+import { Camera, Check, Cloud, CloudOff, Copy, Link2, LogOut, QrCode as QrIcon, RefreshCw, Smartphone } from 'lucide-react';
 import type { SyncController } from '../hooks/useSync';
 import { formatCode, isValidCode, normalizeCode } from '../utils/sync';
 import { relativeTime } from '../utils/format';
 import { useNow } from '../hooks/useNow';
 import { Card, PrimaryButton, inputClass } from './ui';
 import { QrCode } from './QrCode';
+import { QrScanner } from './QrScanner';
 
 const joinLink = (code: string) => `${window.location.origin}/#sync=${code}`;
 
@@ -38,6 +39,7 @@ export function SyncPanel({ sync, pendingCode, onPendingHandled }: {
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [showQr, setShowQr] = useState(true);
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
     if (pendingCode && !sync.enabled) {
@@ -130,7 +132,9 @@ export function SyncPanel({ sync, pendingCode, onPendingHandled }: {
           {showQr && (
             <div className="mb-3 flex flex-col items-center gap-2">
               <QrCode value={joinLink(sync.code)} label="QR code to join sync" />
-              <p className="text-center text-xs text-slate-400">Scan with the other device’s camera</p>
+              <p className="text-center text-xs text-slate-400">
+                On the other device, tap <strong className="text-slate-200">Scan QR code</strong> in Settings, or use its camera app.
+              </p>
             </div>
           )}
           <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5">
@@ -180,8 +184,15 @@ export function SyncPanel({ sync, pendingCode, onPendingHandled }: {
         </div>
       ) : mode === 'join' ? (
         <div className="border-t border-slate-800 p-4">
+          <button
+            type="button"
+            onClick={() => setScanning(true)}
+            className="mb-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-sm font-semibold text-emerald-300 hover:bg-emerald-500/15"
+          >
+            <Camera size={17} /> Scan QR code
+          </button>
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-300">Sync code from your other device</span>
+            <span className="mb-1.5 block text-sm font-medium text-slate-300">Or type the sync code from your other device</span>
             <input
               className={`${inputClass} font-mono uppercase tracking-wider`}
               placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"
@@ -225,10 +236,31 @@ export function SyncPanel({ sync, pendingCode, onPendingHandled }: {
           <PrimaryButton tone="slate" onClick={() => setMode('join')}>
             Join with a code
           </PrimaryButton>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('join');
+              setScanning(true);
+            }}
+            className="col-span-2 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-sm font-semibold text-emerald-300 hover:bg-emerald-500/15"
+          >
+            <Camera size={17} /> Scan a QR code to join
+          </button>
           <p className="col-span-2 text-xs text-slate-400">
             Turn on sync on the device that has your real data first, then join from the other one.
           </p>
         </div>
+      )}
+      {scanning && (
+        <QrScanner
+          onClose={() => setScanning(false)}
+          onCode={(code) => {
+            setScanning(false);
+            setMode('join');
+            setInput(formatCode(code));
+            setMessage({ tone: 'ok', text: 'Code scanned. Tap “Join sync” to finish.' });
+          }}
+        />
       )}
     </Card>
   );

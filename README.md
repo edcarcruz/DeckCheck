@@ -44,7 +44,7 @@ DeckCheck adds friction in the right place, without taking the fun out of the ho
 
 ## Tech stack
 
-DeckCheck is deliberately light on dependencies. The browser bundle ships **four runtime packages**, and almost everything else is hand-written.
+DeckCheck is deliberately light on dependencies. The browser bundle ships **four runtime packages**, plus a fifth (`jsqr`) that is lazy-loaded only if you open the camera scanner. Almost everything else is hand-written.
 
 ### Runtime (ships to the browser)
 
@@ -53,6 +53,7 @@ DeckCheck is deliberately light on dependencies. The browser bundle ships **four
 | `react` + `react-dom` | 18.3 | UI framework (one library, two packages) |
 | `lucide-react` | 0.460 | Icons |
 | `qrcode-generator` | 1.4 | Renders the sync-pairing QR code as SVG |
+| `jsqr` | 1.4 | Decodes QR codes from the camera on browsers without a built-in detector (e.g. Safari). It lives in its own chunk that downloads only when the scanner opens, and is precached for offline use. Apache-2.0 licensed. |
 
 ### Styling and build tooling (build time only)
 
@@ -82,11 +83,12 @@ DeckCheck is deliberately light on dependencies. The browser bundle ships **four
 - **State and persistence:** React hooks plus `localStorage` under a versioned key (`deckcheck_v1`), with validated JSON export and import. No state-management library.
 - **Charts:** custom SVG and CSS. No charting library.
 - **Share cards:** drawn with the browser's HTML5 Canvas API and shared through the Web Share API, with a PNG download fallback.
+- **In-app QR scanner:** `getUserMedia` plus the browser's `BarcodeDetector` where available, falling back to jsQR. Frames are decoded in memory and never recorded or uploaded, and the camera is released as soon as the scan ends or is cancelled.
 - **Cross-device state merging:** `src/utils/sync.ts`, a small pure-function merge shared by the app and the Worker.
 - **Keyword search layer:** `src/utils/tcgdexSearch.ts` turns free-form keywords into TCGdex filters.
 - **Theming, onboarding and the monthly report engine:** plain TypeScript modules.
 
-**Bundle size (uncompressed):** about **341 KB of JavaScript** and **45 KB of CSS** (about 104 KB and 9 KB gzipped).
+**Bundle size (uncompressed):** about **350 KB of JavaScript** and **50 KB of CSS** for the app itself (about 107 KB and 9 KB gzipped), plus a separate **131 KB** jsQR chunk (47 KB gzipped) that loads only when someone scans a QR code.
 
 ---
 
@@ -128,7 +130,7 @@ worker/         Cloudflare Worker and the SyncSpace Durable Object
 
 Most budgeting apps need an account. DeckCheck's data is small and personal, so the sync design avoids accounts entirely:
 
-- A device creates a random **20-character code** (31-letter alphabet, about 99 bits, generated with `crypto.getRandomValues` and rejection sampling). The second device joins by typing the code or **scanning a QR code**.
+- A device creates a random **20-character code** (31-letter alphabet, about 99 bits, generated with `crypto.getRandomValues` and rejection sampling). The second device joins by typing the code or **scanning the QR code with the app's built-in camera scanner**. Scans are validated, so an unrelated QR code is ignored instead of being treated as a code.
 - The code names a **Durable Object**. All devices that share it read and write the same object, and the object serializes writes, which removes the need for locking.
 - **Merging is record by record, not "last device wins".** `mergeStates` is a pure function that is commutative, so either side can run it and the result is the same:
   - Vault items and expenses use last-edit-wins per record (`updatedAt`), with a status-rank tie-break so an auto-unlocked item beats a stale locked copy.
@@ -160,6 +162,7 @@ A 48-hour feature is hard to evaluate in a five-minute review. Every locked card
 - **The sync code is the secret.** Anyone with the code can read and change the synced data. It is high-entropy and never shown in the address bar after a join link is opened, but the data isn't end-to-end encrypted. Treat the code like a password.
 - **Card-price coverage is partial.** TCGdex returned a TCGplayer price for roughly 70% of the cards I sampled. Promos, digital-only sets and some older cards often have none, and sealed products aren't covered at all, so those prices are entered by hand. Live search is Pokémon-only today.
 - **Prices are estimates.** The hype-spike check compares Cardmarket's current average with its 30-day average (Cardmarket reports in euros, but only the ratio is used).
+- **The scanner needs HTTPS and camera permission.** If the camera is blocked, missing or in use, the app explains why and falls back to typing the code. Scanning has been tested with a simulated camera feed, not yet on a range of real phones.
 - **Single-user, whole-state sync.** Snapshots are small and merged per record, which suits one person on two or three devices. It isn't designed for many collaborators.
 
 ## Roadmap
@@ -213,4 +216,4 @@ Card data and prices come from the free [TCGdex](https://tcgdex.dev) API, which 
 
 ## License
 
-Released under the [MIT License](LICENSE). The license covers the DeckCheck code only. It does not cover card art, names or other third-party content shown through TCGdex.
+Released under the [MIT License](LICENSE). The license covers the DeckCheck code only. It does not cover card art, names or other third-party content shown through TCGdex. Third-party packages keep their own licenses (for example, `jsqr` is Apache-2.0).
