@@ -161,9 +161,10 @@ export function VaultCard({
         {locked ? (
           <button
             onClick={onFastForward}
-            className="flex min-h-9 items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500 hover:text-slate-400"
+            title="Demo control: skips this cooldown ahead by 48 hours"
+            className="flex min-h-9 items-center gap-1.5 rounded-full border border-slate-700 px-3 text-xs font-medium text-slate-300 transition hover:border-amber-500/60 hover:text-slate-100 active:scale-95"
           >
-            <FastForward size={12} /> Dev / Demo: Fast-Forward +48h
+            <FastForward size={13} className="text-amber-400" /> Demo: Fast-Forward +48h
           </button>
         ) : (
           <span className="text-xs text-slate-500">Unlocked {relativeTime(item.unlockAt, now)}</span>

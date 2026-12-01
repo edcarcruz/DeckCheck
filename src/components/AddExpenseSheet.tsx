@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Receipt } from 'lucide-react';
 import type { Category, TriggerTag } from '../types/deckcheck';
 import type { DeckCheckStore } from '../hooks/useDeckCheckStore';
@@ -38,17 +38,23 @@ export function AddExpenseSheet({
   const [step, setStep] = useState<'form' | 'check'>('form');
   const [picked, setPicked] = useState<PickedCard | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    setName('');
-    setPrice('');
-    setCategory(defaultCategory);
-    setTrigger('planned');
-    setDate(todayISO());
-    setUseCredit(false);
-    setStep('form');
-    setPicked(null);
-  }, [open, defaultCategory]);
+  // Reset the form whenever the sheet opens (or opens for a different bucket). This is done while rendering rather
+  // than in an effect, so the sheet never paints a frame of the previous use's category or search results.
+  const openKey = open ? `open:${defaultCategory}` : 'closed';
+  const [lastOpenKey, setLastOpenKey] = useState('closed');
+  if (openKey !== lastOpenKey) {
+    setLastOpenKey(openKey);
+    if (open) {
+      setName('');
+      setPrice('');
+      setCategory(defaultCategory);
+      setTrigger('planned');
+      setDate(todayISO());
+      setUseCredit(false);
+      setStep('form');
+      setPicked(null);
+    }
+  }
 
   const changeCategory = (c: Category) => {
     if (c !== category) {

@@ -96,7 +96,7 @@ const STEPS: Step[] = [
           </Bullet>
         </ul>
         <p className="mt-3 text-xs text-slate-400">
-          Trying the demo card? Use “Dev / Demo: Fast-Forward +48h” on it to skip the wait.
+          Trying the demo card? Use “Demo: Fast-Forward +48h” on it to skip the wait.
         </p>
       </>
     ),

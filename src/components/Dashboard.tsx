@@ -76,20 +76,21 @@ export function Dashboard({ store }: { store: DeckCheckStore }) {
 
         <button
           onClick={() => setTradeOpen(true)}
-          className="flex w-full items-center gap-3 border-t border-slate-800 bg-slate-950/40 px-5 py-3.5 text-left transition hover:bg-slate-800/40"
+          className="block w-full border-t border-slate-800 bg-slate-950/40 px-5 py-3.5 text-left transition hover:bg-slate-800/40"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 text-sky-300">
-            <Wallet size={20} />
-          </span>
-          <span className="flex-1">
-            <span className="block text-sm font-medium text-slate-200">Trade-In / Sell Credit</span>
-            <span className="flex items-center gap-1 text-xs text-slate-400">
-              <ArrowRightLeft size={12} /> Fund new wants with cards you move on
+          <span className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-300 max-[340px]:hidden">
+              <Wallet size={20} />
+            </span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-200">Trade-In / Sell Credit</span>
+            <span className="tabular text-lg font-semibold text-sky-300">{money(state.budget.tradeInBalance)}</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-200">
+              <Plus size={18} />
             </span>
           </span>
-          <span className="tabular text-lg font-semibold text-sky-300">{money(state.budget.tradeInBalance)}</span>
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-800 text-slate-200">
-            <Plus size={18} />
+          {/* Own full-width line so the helper text never wraps; icon and size give way on very narrow phones. */}
+          <span className="mt-2 flex items-center gap-1 whitespace-nowrap text-xs text-slate-400 max-[340px]:text-[11px]">
+            <ArrowRightLeft size={12} className="shrink-0 max-[340px]:hidden" /> Offset spending with cards you sell or trade
           </span>
         </button>
       </Card>

@@ -94,11 +94,12 @@ export function VaultScreen({ store }: { store: DeckCheckStore }) {
         </button>
         <button
           onClick={() => setCheckOpen(true)}
-          className="flex min-h-14 flex-col items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 px-4 text-xs font-medium text-slate-300 hover:bg-slate-800"
-          aria-label="Open LGS Counter Check"
+          className="flex min-h-14 flex-col items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+          aria-label="Open LGS Counter Check, a deck sanity check before an impulse buy"
         >
-          <ClipboardCheck size={20} className="text-emerald-400" />
+          <ClipboardCheck size={18} className="text-emerald-400" />
           Counter Check
+          <span className="text-[11px] font-normal leading-tight text-slate-400">Deck sanity check</span>
         </button>
       </div>
 
